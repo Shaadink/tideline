@@ -1,0 +1,22 @@
+# Normalise line endings: the repo is LF, Windows checkouts stay LF so container scripts work.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.webm binary
+*.mp4 binary
+*.gif binary
+*.pdf binary
+*.parquet binary
+*.duckdb binary
+*.ods binary
+
+# Keep shell scripts executable and LF even on Windows.
+*.sh text eol=lf
+Makefile text eol=lf
+
+# Generated files should not clutter diffs or language statistics.
+uv.lock linguist-generated=true
+web/*/package-lock.json linguist-generated=true
+*.min.js linguist-generated=true
+docs/adr/* linguist-documentation=true

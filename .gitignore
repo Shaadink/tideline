@@ -1,0 +1,58 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+htmlcov/
+.coverage
+coverage.xml
+.mutmut-cache
+mutants/
+
+# env & secrets
+.env
+.env.local
+*.key
+*.pem
+age.key
+keys.txt
+*.decrypted.yaml
+
+# data & artefacts (regenerated)
+data/
+.tideline/
+*.duckdb
+*.duckdb.wal
+warehouse/
+spark-warehouse/
+checkpoints/
+*.log
+
+# node
+node_modules/
+web/*/dist/
+web/*/.vite/
+playwright-report/
+test-results/
+blob-report/
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+
+# large media kept out of git until release
+demo/videos/*.webm
+demo/videos/*.mp4

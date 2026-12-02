@@ -1,0 +1,81 @@
+# LIMITATIONS
+
+What TIDELINE deliberately does not do, and where a free substitute stands in for something that
+costs money. Nothing here is hidden in the demo: the UI, the evidence packs and the launch post
+all carry the same labels.
+
+## 1. Five capabilities that need outside money
+
+Each is built behind a **switchable adapter**, so swapping the free substitute for the paid service
+is a configuration change, not a rewrite.
+
+| # | Paid capability | Free substitute in this build | Adapter seam | What is genuinely lost |
+|---|---|---|---|---|
+| 1 | **Licensed satellite AIS** (Spire, ORBCOMM, exactEarth) | Terrestrial AIS only: Danish Maritime Authority, US MarineCadastre, Finnish Digitraffic, Norwegian Kystverket, aisstream.io. Free Sentinel-1 SAR provides independent open-ocean presence. | `src/tideline/ingest/adapters/` + `source_fidelity` enum (`SATELLITE_LICENSED` exists but is never produced) | Coverage beyond roughly 40 nautical miles from a shore receiver. A dark gap in mid-ocean cannot be distinguished from "out of terrestrial range" without SAR. Mitigated by the coverage banner and by never raising a dark-gap alert where coverage is known to be absent. |
+| 2 | **Commercial ownership / beneficial-owner data** (Equasis premium, IHS, Lloyd's List) | Owner and operator edges built from sanctions-list annotations plus Wikidata, with explicit `edge_confidence` and provenance on every edge. | `src/tideline/entity/graph.py` provider interface | Ultimate beneficial ownership chains and historical corporate changes. The graph shows what public sources assert and nothing more. |
+| 3 | **Third-party penetration test** | Self-assessed OWASP **ASVS L2** checklist with each control mapped to an automated test, plus Semgrep, Trivy, gitleaks, and a ZAP baseline scan in CI. | `docs/threat-model/`, `tests/security/` | Independent adversarial testing. A self-assessment is not a pen-test report and is never described as one. |
+| 4 | **SOC 2 Type II** | A control matrix (`docs/compliance/soc2_matrix.md`) mapping each Trust Services criterion to the evidence this repository actually produces — audit logs, chaos receipts, restore-drill timings, access reviews. | `docs/compliance/` | An auditor's opinion. This is audit **readiness**, not an attestation. |
+| 5 | **ISO/IEC 27001 certification** | An ISMS skeleton: scope, risk register, statement of applicability, and the same evidence trail. | `docs/compliance/` | Certification by an accredited body. |
+
+## 2. Data limitations
+
+- **Terrestrial AIS is self-reported and gappy.** Receiver outages look like vessel silence. TIDELINE
+  separates these with a per-receiver coverage model and a feed-health banner; scenario 8
+  (provider outage) exists precisely to prove no false dark gaps are raised.
+- **Sanctions lists are published snapshots, not a live feed.** Each download is stored as a hashed
+  snapshot with its publication time as valid time and its ingest time as system time. Between
+  publications, the ledger's answer is "as at the last snapshot" — this is visible, not implied.
+- **Vessel reference attributes** (type, dimensions, draught) come from AIS static messages, which
+  crews can and do mis-set. Draught-shift detection therefore requires a sustained change, not a
+  single message.
+- **Synthetic traffic exists and is always labelled `SYNTHETIC`.** The demo storyline plants a
+  tanker; chaos scenarios generate deterministic traffic. No synthetic row is ever mixed into a
+  table that is presented as observed reality without that label.
+- **Geocoding of ports and anchorages** uses UN/LOCODE and the World Port Index, whose coordinates
+  are sometimes approximate. Port-call detection uses H3 polygons with a tolerance rather than
+  point distance.
+
+## 3. Detection limitations
+
+- Detectors are **deterministic rules**, tuned for explainability over recall. They will miss novel
+  behaviour by design. The ML model assists asynchronously and never decides.
+- **No ground truth exists** for "this vessel was actually evading sanctions". Model training uses
+  planted and synthetic dispositions plus analyst dispositions from the workbench; precision and
+  recall figures therefore describe performance against **that** label set and are labelled as
+  such. They are not a claim about real-world interdiction outcomes.
+- STS detection finds *co-location consistent with* a transfer, not a transfer. The alert wording
+  and the evidence pack both say so.
+- Dark-SAR runs over one corridor and a handful of free scenes processed locally. It demonstrates
+  the matching algorithm; it is not continuous SAR surveillance.
+
+## 4. Scale limitations
+
+- Measured throughput and state-size figures are **single-machine** and labelled `[LOCAL]`, or
+  short Azure bursts labelled `[AZURE]`. The capacity model to 400k vessels is arithmetic on those
+  measurements and is labelled `[EXTRAPOLATED]` — it has not been run at that scale.
+- The Azure deployment is a **prod rehearsal on a $180 budget**, not a production topology: single
+  region plus a short second-region drill, consumption-tier Container Apps that scale to zero, a
+  B1ms Postgres, 1 TU Event Hubs. It proves the design and the deploy path, not production
+  capacity.
+- Databricks work runs on a **14-day trial**. Model Serving is started, tested and deleted the same
+  day to stay inside the budget.
+
+## 5. Operational limitations
+
+- One engineer, twelve days. There is no 24/7 on-call rota: alerts route to a phone via ntfy and a
+  public status page. Runbooks exist per alert and per scenario, and one game day is executed.
+- All cloud resources are **destroyed** at the end of the window. After that the public artefacts
+  are: this repository, the recorded demo, the proof bundle, and a DuckDB-WASM static demo with a
+  `CAPTURED REPLAY` badge. The live cloud stack is reproducible from Terraform, not running.
+- Delta Sharing revocation is measured locally with the OSS server and on Databricks with managed
+  sharing; both numbers are labelled with where they were taken.
+
+## 6. Compliance limitations
+
+- The compliance pack is **drafted by the engineer, not reviewed by counsel**. DPIA, RoPA, exit
+  plan and incident process are credible engineering artefacts and explicitly not legal advice.
+- Data residency is demonstrated with a regional cell module and a second EU region; it is not a
+  sovereignty guarantee for any particular jurisdiction.
+- Sanctions screening results are **decision support**. TIDELINE never asserts that a vessel or
+  person *is* designated; it reports what each published list said, as at a stated time, with the
+  snapshot hash that proves it.

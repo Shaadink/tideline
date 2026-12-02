@@ -1,0 +1,557 @@
+# TIDELINE local stack. Profiles are strictly additive (D-013).
+#   core = redpanda + minio + postgres + spark          (~6 GB)
+#   app  = api + keycloak + opa + valkey + traefik + web + openbao + delta-sharing
+#   obs  = otel-collector + prometheus + grafana + loki + tempo
+#   ml   = mlflow + ollama
+# Never run all four at once on a 16 GB machine.
+name: tideline
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+networks:
+  tideline:
+    name: tideline
+
+volumes:
+  redpanda-data:
+  minio-data:
+  postgres-data:
+  valkey-data:
+  keycloak-data:
+  grafana-data:
+  prometheus-data:
+  loki-data:
+  tempo-data:
+  mlflow-data:
+  ollama-data:
+  openbao-data:
+  spark-work:
+
+services:
+  # ---------------------------------------------------------------- core ----
+  redpanda:
+    image: redpandadata/redpanda:v24.3.1
+    profiles: ["core"]
+    container_name: tideline-redpanda
+    command:
+      - redpanda
+      - start
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+      - --pandaproxy-addr=internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --advertise-pandaproxy-addr=internal://redpanda:8082,external://localhost:18082
+      - --schema-registry-addr=internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --rpc-addr=redpanda:33145
+      - --advertise-rpc-addr=redpanda:33145
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --overprovisioned
+      - --default-log-level=warn
+    ports:
+      - "19092:19092"
+      - "18081:18081"
+      - "18082:18082"
+      - "9644:9644"
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    networks: [tideline]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 1600M
+
+  redpanda-init:
+    image: redpandadata/redpanda:v24.3.1
+    profiles: ["core"]
+    container_name: tideline-redpanda-init
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "/etc/tideline/create-topics.sh"]
+    volumes:
+      - ./redpanda/create-topics.sh:/etc/tideline/create-topics.sh:ro
+    networks: [tideline]
+    restart: "no"
+    logging: *default-logging
+
+  minio:
+    image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+    profiles: ["core"]
+    container_name: tideline-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${TIDELINE_S3_ACCESS_KEY:-tideline}
+      MINIO_ROOT_PASSWORD: ${TIDELINE_S3_SECRET_KEY:-tideline-dev-secret}
+      MINIO_PROMETHEUS_AUTH_TYPE: public
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    networks: [tideline]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    deploy:
+      resources:
+        limits:
+          memory: 800M
+
+  minio-init:
+    image: minio/mc:RELEASE.2024-11-05T11-29-45Z
+    profiles: ["core"]
+    container_name: tideline-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/etc/tideline/create-buckets.sh"]
+    environment:
+      MINIO_ROOT_USER: ${TIDELINE_S3_ACCESS_KEY:-tideline}
+      MINIO_ROOT_PASSWORD: ${TIDELINE_S3_SECRET_KEY:-tideline-dev-secret}
+    volumes:
+      - ./minio/create-buckets.sh:/etc/tideline/create-buckets.sh:ro
+    networks: [tideline]
+    restart: "no"
+    logging: *default-logging
+
+  postgres:
+    image: postgres:16.6-alpine
+    profiles: ["core"]
+    container_name: tideline-postgres
+    environment:
+      POSTGRES_DB: ${TIDELINE_PG_DB:-tideline}
+      POSTGRES_USER: ${TIDELINE_PG_USER:-tideline}
+      POSTGRES_PASSWORD: ${TIDELINE_PG_PASSWORD:-tideline-dev-secret}
+      TIDELINE_PG_APP_USER: ${TIDELINE_PG_APP_USER:-tideline_app}
+      TIDELINE_PG_APP_PASSWORD: ${TIDELINE_PG_APP_PASSWORD:-tideline-app-dev-secret}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - max_connections=120
+      - -c
+      - log_statement=none
+      - -c
+      - row_security=on
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [tideline]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TIDELINE_PG_USER:-tideline} -d ${TIDELINE_PG_DB:-tideline}"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    deploy:
+      resources:
+        limits:
+          memory: 900M
+
+  spark:
+    build:
+      context: ./spark
+      dockerfile: Dockerfile
+    image: tideline/spark:4.0.0
+    profiles: ["core"]
+    container_name: tideline-spark
+    environment:
+      SPARK_MODE: local
+      SPARK_LOCAL_DIRS: /work/tmp
+      TIDELINE_KAFKA_BOOTSTRAP: redpanda:9092
+      TIDELINE_S3_ENDPOINT: http://minio:9000
+      TIDELINE_S3_ACCESS_KEY: ${TIDELINE_S3_ACCESS_KEY:-tideline}
+      TIDELINE_S3_SECRET_KEY: ${TIDELINE_S3_SECRET_KEY:-tideline-dev-secret}
+      TIDELINE_PG_HOST: postgres
+      TIDELINE_DATA_DIR: /work/data
+      PYTHONPATH: /opt/tideline/src
+    command: ["sleep", "infinity"]
+    ports:
+      - "4040:4040"
+      - "8090:8080"
+    volumes:
+      - ../src:/opt/tideline/src:ro
+      - ../contracts:/opt/tideline/contracts:ro
+      - spark-work:/work
+    networks: [tideline]
+    logging: *default-logging
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 3500M
+
+  # ----------------------------------------------------------------- app ----
+  valkey:
+    image: valkey/valkey:8.0-alpine
+    profiles: ["app"]
+    container_name: tideline-valkey
+    command: ["valkey-server", "--save", "60", "1", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - valkey-data:/data
+    networks: [tideline]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 320M
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    profiles: ["app"]
+    container_name: tideline-keycloak
+    command: ["start-dev", "--import-realm", "--http-port=8081", "--health-enabled=true"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${TIDELINE_KEYCLOAK_ADMIN_PASSWORD:-admin-dev-secret}
+      KC_DB: dev-file
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+      JAVA_OPTS_APPEND: "-Xms256m -Xmx640m"
+    ports:
+      - "8081:8081"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./keycloak/realm-tideline.json:/opt/keycloak/data/import/realm-tideline.json:ro
+    networks: [tideline]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 900M
+
+  opa:
+    image: openpolicyagent/opa:1.0.0
+    profiles: ["app"]
+    container_name: tideline-opa
+    command:
+      - run
+      - --server
+      - --addr=0.0.0.0:8181
+      - --log-level=error
+      - --set=decision_logs.console=true
+      - /policies
+    ports:
+      - "8181:8181"
+    volumes:
+      - ./opa/policies:/policies:ro
+    networks: [tideline]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/opa", "version"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+
+  openbao:
+    image: openbao/openbao:2.1.0
+    profiles: ["app"]
+    container_name: tideline-openbao
+    cap_add: ["IPC_LOCK"]
+    environment:
+      BAO_DEV_ROOT_TOKEN_ID: ${TIDELINE_OPENBAO_TOKEN:-tideline-dev-root}
+      BAO_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    command: ["server", "-dev"]
+    ports:
+      - "8200:8200"
+    volumes:
+      - openbao-data:/openbao/file
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/api/Dockerfile
+    image: tideline/api:dev
+    profiles: ["app"]
+    container_name: tideline-api
+    env_file:
+      - ../.env
+    environment:
+      TIDELINE_KAFKA_BOOTSTRAP: redpanda:9092
+      TIDELINE_S3_ENDPOINT: http://minio:9000
+      TIDELINE_PG_HOST: postgres
+      TIDELINE_VALKEY_URL: redis://valkey:6379/0
+      TIDELINE_OPA_URL: http://opa:8181
+      TIDELINE_OIDC_ISSUER: http://keycloak:8081/realms/tideline
+      TIDELINE_OTEL_ENDPOINT: http://otel-collector:4317
+      TIDELINE_DATA_DIR: /data
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../data:/data
+    networks: [tideline]
+    logging: *default-logging
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.tideline-api.rule: "PathPrefix(`/v1`) || PathPrefix(`/docs`) || PathPrefix(`/openapi.json`) || PathPrefix(`/healthz`)"
+      traefik.http.routers.tideline-api.entrypoints: "websecure"
+      traefik.http.routers.tideline-api.tls: "true"
+      traefik.http.services.tideline-api.loadbalancer.server.port: "8000"
+      traefik.http.routers.tideline-api.middlewares: "tideline-waf@file,tideline-ratelimit@file,tideline-headers@file"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 700M
+
+  traefik:
+    image: traefik:v3.2.3
+    profiles: ["app"]
+    container_name: tideline-traefik
+    command:
+      - --configFile=/etc/traefik/traefik.yml
+    ports:
+      - "8080:80"
+      - "8443:443"
+      - "8082:8082"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/dynamic:/etc/traefik/dynamic:ro
+      - ./traefik/certs:/etc/traefik/certs:ro
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  delta-sharing:
+    image: deltaio/delta-sharing-server:1.2.0
+    profiles: ["app"]
+    container_name: tideline-delta-sharing
+    command: ["--config", "/config/delta-sharing-server.yaml"]
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./delta-sharing:/config:ro
+      - ../data:/data
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  workbench:
+    build:
+      context: ../web/workbench
+      dockerfile: Dockerfile
+    image: tideline/workbench:dev
+    profiles: ["app"]
+    container_name: tideline-workbench
+    ports:
+      - "5173:80"
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  control-tower:
+    build:
+      context: ../web/control-tower
+      dockerfile: Dockerfile
+    image: tideline/control-tower:dev
+    profiles: ["app"]
+    container_name: tideline-control-tower
+    ports:
+      - "5174:80"
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  # ----------------------------------------------------------------- obs ----
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.116.1
+    profiles: ["obs"]
+    container_name: tideline-otel
+    command: ["--config=/etc/otel/config.yaml"]
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "8889:8889"
+    volumes:
+      - ./otel/config.yaml:/etc/otel/config.yaml:ro
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: ["obs"]
+    container_name: tideline-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=72h
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  loki:
+    image: grafana/loki:3.3.2
+    profiles: ["obs"]
+    container_name: tideline-loki
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    profiles: ["obs"]
+    container_name: tideline-tempo
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    ports:
+      - "3200:3200"
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: ["obs"]
+    container_name: tideline-grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${TIDELINE_GRAFANA_PASSWORD:-admin-dev-secret}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_FEATURE_TOGGLES_ENABLE: traceToMetrics
+      GF_INSTALL_PLUGINS: ""
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
+  # ------------------------------------------------------------------ ml ----
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.19.0
+    profiles: ["ml"]
+    container_name: tideline-mlflow
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --backend-store-uri=sqlite:////mlflow/mlflow.db
+      - --default-artifact-root=/mlflow/artifacts
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 640M
+
+  ollama:
+    image: ollama/ollama:0.5.4
+    profiles: ["ml"]
+    container_name: tideline-ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 5m
+      OLLAMA_NUM_PARALLEL: 1
+      OLLAMA_MAX_LOADED_MODELS: 1
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    networks: [tideline]
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 4500M

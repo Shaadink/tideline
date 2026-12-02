@@ -1,0 +1,231 @@
+name: pr
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.7"
+  PYTHON_VERSION: "3.12"
+  FORCE_COLOR: "1"
+
+jobs:
+  lint:
+    name: lint + types
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - name: sync (dev extra only)
+        run: uv sync --extra dev --extra api --extra otel
+      - name: ruff check
+        run: uv run ruff check src tests demo
+      - name: ruff format check
+        run: uv run ruff format --check src tests demo
+      - name: mypy
+        run: uv run mypy
+
+  contracts:
+    name: contract compatibility gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --extra dev
+      - name: contracts must stay backward compatible
+        run: uv run python contracts/check_compat.py --all
+      - name: contract tests
+        run: uv run pytest tests/contract -q
+
+  test:
+    name: tests + coverage gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - name: sync (no spark extra; JVM-free suite)
+        run: uv sync --extra dev --extra api --extra ml --extra otel --extra kafka
+      - name: unit + property + clock + contract + chaos + security + api
+        run: |
+          uv run pytest \
+            -m "not integration and not e2e and not spark and not slow" \
+            --cov=src/tideline \
+            --cov-report=xml \
+            --cov-report=term-missing \
+            --junitxml=junit.xml
+      - name: coverage gate (overall >= 80%, core >= 90%)
+        run: uv run python scripts/coverage_gate.py --xml coverage.xml
+      - name: upload test artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            junit.xml
+            coverage.xml
+          retention-days: 7
+
+  chaos-proofs:
+    name: chaos scenarios + three-pillar proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --extra dev --extra api
+      - name: run every scenario and assert 0 unaccounted / 0 duplicate / oracle parity
+        run: uv run pytest tests/chaos -q
+      - name: publish receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proof-receipts
+          path: data/proof/**
+          retention-days: 14
+          if-no-files-found: ignore
+
+  mutation:
+    name: mutation testing (detectors)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event_name == 'pull_request'
+    continue-on-error: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --extra dev
+      - name: mutmut on src/tideline/detect (gate >= 70% killed)
+        run: uv run python scripts/mutation_gate.py --paths src/tideline/detect --min-score 70
+
+  security:
+    name: secrets + sast + vulns
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks (blocking)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+      - name: semgrep
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: >-
+            p/default
+            p/python
+            p/secrets
+            p/owasp-top-ten
+      - name: trivy filesystem scan (HIGH/CRITICAL blocking)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+      - name: syft SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          format: spdx-json
+          artifact-name: tideline-sbom.spdx.json
+
+  iac:
+    name: terraform + bundle validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.3"
+      - name: terraform fmt
+        run: terraform fmt -check -recursive infra/terraform
+      - name: terraform init + validate (no backend, no credentials)
+        run: |
+          for env_dir in infra/terraform/envs/*; do
+            echo "== $env_dir"
+            terraform -chdir="$env_dir" init -backend=false -input=false
+            terraform -chdir="$env_dir" validate -no-color
+          done
+      - name: checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra/terraform
+          framework: terraform
+          soft_fail: false
+          skip_check: CKV_AZURE_109,CKV2_AZURE_32
+
+  web:
+    name: web build + typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: workbench
+        working-directory: web/workbench
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run lint
+          npm run build
+      - name: control tower
+        working-directory: web/control-tower
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run build
+
+  honesty:
+    name: honesty labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - name: no unmeasured number may be presented as measured
+        run: uv run --no-project python scripts/check_honesty_labels.py

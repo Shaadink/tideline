@@ -1,0 +1,9 @@
+# SOPS rules. Local dev uses age; Azure uses Key Vault.
+# Generate a key:  age-keygen -o ~/.config/sops/age/keys.txt
+# Encrypt:         sops --encrypt --in-place secrets/<file>.yaml
+creation_rules:
+  - path_regex: secrets/.*\.(yaml|yml)$
+    age: ${SOPS_AGE_RECIPIENTS}
+    encrypted_regex: "^(password|secret|token|key|client_secret|api_key|connection_string)$"
+  - path_regex: infra/terraform/.*\.tfvars\.yaml$
+    age: ${SOPS_AGE_RECIPIENTS}

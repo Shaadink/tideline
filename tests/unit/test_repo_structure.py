@@ -1,0 +1,228 @@
+"""Module 1: the repository skeleton itself is under test.
+
+These are cheap structural guards that stop the build drifting away from the agreed layout
+(master prompt section 8) and from the honesty rules. They are deliberately not clever: a missing
+directory or an untracked profile should fail here rather than on day 8.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+pytestmark = pytest.mark.unit
+
+REQUIRED_ROOT_FILES = (
+    "CLAUDE.md",
+    "TODO.md",
+    "PROGRESS.md",
+    "DECISIONS.md",
+    "README.md",
+    "LIMITATIONS.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "pyproject.toml",
+    "Makefile",
+    ".pre-commit-config.yaml",
+    ".env.example",
+    ".sops.yaml",
+    ".gitignore",
+)
+
+REQUIRED_PACKAGES = (
+    "common",
+    "ingest",
+    "reference",
+    "streaming",
+    "detect",
+    "ledger",
+    "entity",
+    "scoring",
+    "copilot",
+    "chaos",
+    "oracle",
+    "tenancy",
+    "evidence",
+    "api",
+    "finops",
+)
+
+REQUIRED_TEST_DIRS = (
+    "unit",
+    "property",
+    "contract",
+    "integration",
+    "clock_advance",
+    "chaos",
+    "security",
+    "e2e",
+    "api",
+    "load/k6",
+)
+
+REQUIRED_TOP_DIRS = (
+    "contracts",
+    "docker",
+    "web",
+    "databricks",
+    "infra/terraform",
+    "ops",
+    "demo",
+    "docs",
+    ".github/workflows",
+)
+
+COMPOSE_PROFILES = {"core", "app", "obs", "ml"}
+
+
+def test_required_root_files_exist(repo_root: Path) -> None:
+    missing = [name for name in REQUIRED_ROOT_FILES if not (repo_root / name).is_file()]
+    assert missing == [], f"missing root files: {missing}"
+
+
+def test_required_top_level_directories_exist(repo_root: Path) -> None:
+    missing = [name for name in REQUIRED_TOP_DIRS if not (repo_root / name).is_dir()]
+    assert missing == [], f"missing directories: {missing}"
+
+
+def test_every_source_package_exists_and_is_importable(repo_root: Path) -> None:
+    missing = [
+        name
+        for name in REQUIRED_PACKAGES
+        if not (repo_root / "src" / "tideline" / name / "__init__.py").is_file()
+    ]
+    assert missing == [], f"packages without __init__.py: {missing}"
+
+
+def test_test_directories_exist(repo_root: Path) -> None:
+    missing = [name for name in REQUIRED_TEST_DIRS if not (repo_root / "tests" / name).is_dir()]
+    assert missing == [], f"missing test directories: {missing}"
+
+
+def test_version_is_importable() -> None:
+    import tideline
+
+    assert tideline.__version__
+
+
+class TestCompose:
+    """The local stack must stay split into four additive profiles (D-013)."""
+
+    @staticmethod
+    def _compose(repo_root: Path) -> dict[str, object]:
+        text = (repo_root / "docker" / "compose.yml").read_text(encoding="utf-8")
+        loaded = yaml.safe_load(text)
+        assert isinstance(loaded, dict)
+        return loaded
+
+    def test_services_declare_exactly_the_known_profiles(self, repo_root: Path) -> None:
+        compose = self._compose(repo_root)
+        services = compose["services"]
+        assert isinstance(services, dict)
+        seen: set[str] = set()
+        for name, spec in services.items():
+            assert isinstance(spec, dict), name
+            profiles = spec.get("profiles")
+            assert profiles, f"service {name} declares no profile; it would always start"
+            unknown = set(profiles) - COMPOSE_PROFILES
+            assert not unknown, f"service {name} uses unknown profile(s) {unknown}"
+            seen.update(profiles)
+        assert seen == COMPOSE_PROFILES, f"unused profiles: {COMPOSE_PROFILES - seen}"
+
+    def test_core_profile_has_the_four_day_one_services(self, repo_root: Path) -> None:
+        compose = self._compose(repo_root)
+        services = compose["services"]
+        assert isinstance(services, dict)
+        core = {
+            name
+            for name, spec in services.items()
+            if isinstance(spec, dict) and "core" in (spec.get("profiles") or [])
+        }
+        for required in ("redpanda", "minio", "postgres", "spark"):
+            assert required in core, f"{required} must be in the core profile"
+
+    def test_every_service_caps_its_memory(self, repo_root: Path) -> None:
+        """A 16 GB laptop cannot absorb an unbounded container (D-013)."""
+        compose = self._compose(repo_root)
+        services = compose["services"]
+        assert isinstance(services, dict)
+        uncapped: list[str] = []
+        for name, spec in services.items():
+            assert isinstance(spec, dict)
+            # One-shot init containers exit immediately and need no cap.
+            if name.endswith("-init"):
+                continue
+            limits = (((spec.get("deploy") or {}).get("resources") or {}).get("limits")) or {}
+            if "memory" not in limits:
+                uncapped.append(name)
+        assert uncapped == [], f"services without a memory limit: {uncapped}"
+
+
+class TestTodo:
+    """TODO.md is the honest status of the build, so its shape is enforced."""
+
+    @staticmethod
+    def _todo(repo_root: Path) -> str:
+        return (repo_root / "TODO.md").read_text(encoding="utf-8")
+
+    def test_all_sixty_six_feature_ids_are_present(self, repo_root: Path) -> None:
+        text = self._todo(repo_root)
+        feature_ids = (
+            [f"M{i}" for i in range(1, 13)]
+            + ["M3-SAR"]
+            + [f"D{i}" for i in range(1, 8)]
+            + [f"A{i}" for i in range(1, 6)]
+            + [f"S{i}" for i in range(1, 9)]
+            + [f"T{i}" for i in range(1, 5)]
+            + [f"C{i}" for i in range(1, 7)]
+            + [f"K{i}" for i in range(1, 9)]
+            + [f"R{i}" for i in range(1, 7)]
+            + [f"P{i}" for i in range(1, 7)]
+            + [f"B{i}" for i in range(1, 4)]
+        )
+        assert len(feature_ids) == 66, "the feature list itself must contain 66 ids"
+        missing = [fid for fid in feature_ids if f"**{fid}**" not in text]
+        assert missing == [], f"features absent from TODO.md: {missing}"
+
+    def test_every_ticked_feature_names_its_tests(self, repo_root: Path) -> None:
+        """Architecture rule: a tick means code *and* tests. The proof must be named."""
+        offenders: list[str] = []
+        for raw in self._todo(repo_root).splitlines():
+            line = raw.strip()
+            if not line.startswith("- [x]"):
+                continue
+            if "Tests:" not in line and "Tests:" not in raw:
+                offenders.append(line[:90])
+        # Multi-line entries carry "Tests:" on a continuation line, so re-check per block.
+        text = self._todo(repo_root)
+        blocks = text.split("- [")
+        for block in blocks:
+            if not block.startswith("x]"):
+                continue
+            head = block.splitlines()[0][:90]
+            is_feature = "**" in block.split("\n")[0]
+            if is_feature and "Tests:" not in block:
+                offenders.append(head)
+        assert offenders == [], f"ticked features with no named tests: {offenders}"
+
+
+def test_pyproject_enforces_strict_typing_on_core_packages(repo_root: Path) -> None:
+    text = (repo_root / "pyproject.toml").read_text(encoding="utf-8")
+    for package in ("ingest", "streaming", "detect", "ledger", "oracle", "tenancy"):
+        assert f'"tideline.{package}.*"' in text, f"{package} missing from the strict mypy override"
+    assert "strict = true" in text
+
+
+def test_pre_commit_blocks_secrets_and_checks_contracts(repo_root: Path) -> None:
+    config = yaml.safe_load((repo_root / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
+    repos = {repo.get("repo", "") for repo in config["repos"]}
+    assert any("gitleaks" in repo for repo in repos), "gitleaks must run in pre-commit"
+    hook_ids = {
+        hook["id"] for repo in config["repos"] for hook in repo.get("hooks", []) if "id" in hook
+    }
+    assert "detect-private-key" in hook_ids
+    assert "contract-compat" in hook_ids
+    assert "no-target-without-label" in hook_ids

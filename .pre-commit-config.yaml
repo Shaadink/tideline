@@ -1,0 +1,58 @@
+default_language_version:
+  python: python3.12
+fail_fast: false
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-json
+        exclude: ^(web/.*/tsconfig.*\.json|\.vscode/)
+      - id: check-toml
+      - id: check-yaml
+        args: ["--allow-multiple-documents"]
+        exclude: ^(docker/compose\.yml|databricks/databricks\.yml|\.pre-commit-config\.yaml)$
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+      - id: detect-private-key
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.15.0
+    hooks:
+      - id: mypy
+        files: ^src/tideline/
+        additional_dependencies: ["pydantic>=2.9", "types-pyyaml", "types-python-dateutil"]
+        args: ["--config-file=pyproject.toml"]
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: contract-compat
+        name: contract compatibility gate
+        entry: python contracts/check_compat.py --all
+        language: system
+        files: ^contracts/
+        pass_filenames: false
+      - id: no-target-without-label
+        name: unmeasured numbers must be labelled [TARGET]
+        entry: python scripts/check_honesty_labels.py
+        language: system
+        files: ^(docs|demo|README\.md|LIMITATIONS\.md)
+        pass_filenames: false

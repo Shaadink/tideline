@@ -1,0 +1,263 @@
+# TODO — TIDELINE 66 features
+
+Legend: tier `[P0] [P1] [P2]` · `Day` = planned build day · tick only when **code + tests pass**;
+test files are listed next to each item when ticked.
+
+Honesty rule: an item stays unticked until its tests are green. Overflow is recorded in
+"§ Overflow and honest status" at the bottom.
+
+---
+
+## Product modules (13)
+
+- [ ] **M1** Ingestion & Contracts Hub [P0] Day 1 — adapters for every free AIS + sanctions source;
+      canonical envelope; contract-as-code with CI compatibility gate; deterministic
+      `event_id` + `payload_hash`; split quarantine with 30-day purge.
+      Tests: `tests/unit/test_envelope.py`, `tests/unit/test_validate.py`,
+      `tests/unit/test_quarantine.py`, `tests/unit/test_adapters.py`,
+      `tests/property/test_hashing_props.py`, `tests/contract/test_contract_compat.py`,
+      `tests/unit/test_licences.py`
+- [ ] **M2** Stateful Streaming Core [P0] Day 1 — per-vessel state, event-time silence timers,
+      45-min dedup ring, 40/min rate cap, MMSI probation, kinematics, deferred late lane with
+      correction MERGE.
+      Tests: `tests/unit/test_lanes.py`, `tests/unit/test_vessel_processor.py`,
+      `tests/unit/test_bronze_silver.py`, `tests/unit/test_late_correction.py`,
+      `tests/unit/test_sinks.py`, `tests/clock_advance/test_timers.py`,
+      `tests/property/test_dedup_props.py`, `tests/property/test_conservation_props.py`
+- [ ] **M3** Detection Engine [P0] Day 1 — dark gap (retract/confirm), spoof jump, identity change,
+      STS rendezvous (H3), draught shift, port calls, zone rules, loitering, identity cloning;
+      deterministic, versioned, explained.
+      Tests: `tests/unit/test_detect_dark_gap.py`, `tests/unit/test_detect_spoof.py`,
+      `tests/unit/test_detect_identity.py`, `tests/unit/test_detect_sts.py`,
+      `tests/unit/test_detect_draught.py`, `tests/unit/test_detect_port_calls.py`,
+      `tests/unit/test_detect_loiter.py`, `tests/unit/test_detect_clone.py`,
+      `tests/unit/test_detect_engine.py`, `tests/property/test_detect_props.py`
+- [ ] **M3-SAR** Dark-SAR match [P2] Day 2 — match free Sentinel-1 radar detections against AIS;
+      unmatched detections become "dark vessel present" signals.
+      Tests: `tests/unit/test_sar_match.py`
+- [ ] **M4** Bitemporal Sanctions Ledger [P0] Day 1 — valid x system time assertions, restatement
+      MERGE, queries a–d, continuity proof on both axes.
+      Tests: `tests/unit/test_bitemporal.py`, `tests/unit/test_restatement.py`,
+      `tests/unit/test_ledger_queries.py`, `tests/unit/test_continuity.py`,
+      `tests/property/test_bitemporal_props.py`
+- [ ] **M5** Identity & Entity Graph [P0] Day 1 — IMO-anchored identity history (MMSI, flag, name,
+      call sign); owner/operator edges from sanctions lists + Wikidata; fuzzy,
+      transliteration-aware screening; IMO checksum.
+      Tests: `tests/unit/test_imo_checksum.py`, `tests/unit/test_identity_scd.py`,
+      `tests/unit/test_entity_graph.py`, `tests/unit/test_fuzzy.py`,
+      `tests/property/test_identity_props.py`
+- [ ] **M6** Risk Scoring & ML [P1] Day 2 — explainable composite vessel/voyage score with factor
+      breakdown; LightGBM + SHAP on planted + synthetic dispositions; MLflow registry; drift
+      checks; model card.
+      Tests: `tests/unit/test_composite_score.py`, `tests/unit/test_features.py`,
+      `tests/unit/test_explain.py`, `tests/unit/test_train_smoke.py`
+- [ ] **M7** Investigator Workbench [P0] Day 2 — alert inbox, vessel 360°, cases, notes,
+      attachments, two-step (four-eyes) disposition, SLA timers, append-only audit trail.
+      Tests: `tests/api/test_cases_flow.py`, `tests/unit/test_four_eyes.py`,
+      `tests/unit/test_sla.py`, `tests/e2e/workbench.spec.ts`
+- [ ] **M8** Screening & Monitoring API [P0] Day 2 — REST + OpenAPI, portfolio upload, batch
+      screening, signed webhooks with retries, SIEM export formats.
+      Tests: `tests/api/test_screen.py`, `tests/api/test_portfolios.py`,
+      `tests/unit/test_webhooks.py`, `tests/unit/test_siem_export.py`,
+      `tests/api/test_schemathesis.py`
+- [ ] **M9** Evidence & Reporting [P0] Day 2 — signed reproducible evidence packs
+      (PDF + JSON + SHA-256 manifest + signature) for vessel, voyage or case; regulator export.
+      Tests: `tests/unit/test_evidence_pack.py`, `tests/unit/test_evidence_sign.py`,
+      `tests/api/test_evidence_api.py`
+- [ ] **M10** Control Tower [P0] Day 2 — five panels: dark-fleet map, Break-My-Pipeline chaos
+      console, tenant switcher, sanctions time machine, FinOps & proof inspector; live mode +
+      DuckDB-WASM public demo with honesty badge.
+      Tests: `tests/e2e/control_tower.spec.ts`, `tests/unit/test_control_tower_api.py`
+- [ ] **M11** Governance & Tenancy [P0] Day 2 — Postgres RLS + OPA policies in the product; Unity
+      Catalog row filters, masks, lineage on Databricks.
+      Tests: `tests/security/test_rls.py`, `tests/security/test_opa.py`,
+      `tests/security/test_personas.py`
+- [ ] **M12** Analyst Copilot [P2] Day 2 — async incident briefs from persisted alerts using a
+      local model (Ollama); tenant-scoped retrieval with citations; never in the stream.
+      Tests: `tests/unit/test_copilot_retrieval.py`, `tests/unit/test_copilot_briefs.py`
+
+## Data (7)
+
+- [ ] **D1** Terrestrial AIS historical [P0] Day 1 — DMA + US MarineCadastre daily files for replay,
+      backfill, chaos. Tests: `tests/unit/test_adapters.py::test_dma*`,
+      `tests/unit/test_adapters.py::test_marinecadastre*`
+- [ ] **D2** Real-time AIS [P0] Day 1 — Digitraffic, Kystverket, aisstream.io (AISHub optional).
+      Tests: `tests/unit/test_adapters.py::test_digitraffic*`,
+      `tests/unit/test_adapters.py::test_kystverket*`, `tests/unit/test_adapters.py::test_aisstream*`
+- [ ] **D3** Sanctions lists [P0] Day 1 — OFAC SDN + consolidated, UK, EU, UN; hashed snapshots.
+      Tests: `tests/unit/test_sanctions_adapters.py`, `tests/unit/test_snapshot.py`
+- [ ] **D4** Ports, zones, H3 [P0] Day 1 — UN/LOCODE, World Port Index, EEZ/zones pre-tessellated
+      to H3; corridor presets. Tests: `tests/unit/test_ports.py`, `tests/unit/test_zones_h3.py`
+- [ ] **D5** Port State Control detentions [P2] Day 1 — public MoU detention lists as a risk factor.
+      Tests: `tests/unit/test_psc.py`
+- [ ] **D6** SAR imagery [P2] Day 2 — Copernicus Sentinel-1 scenes for the matcher.
+      Tests: `tests/unit/test_sar_match.py::test_scene_loader`
+- [ ] **D7** Weather & sea state [P2] Day 1 — NOAA GFS/WaveWatch context to cut false positives.
+      Tests: `tests/unit/test_weather.py`
+
+## API & serving (5)
+
+- [ ] **A1** API gateway, quotas, mTLS [P1] Day 2 — Traefik local / ACA ingress Azure; per-tenant
+      rate limits; TLS; optional mTLS with step-ca.
+      Tests: `tests/unit/test_ratelimit.py`, `tests/api/test_quotas.py`
+- [ ] **A2** Low-latency serving store [P0] Day 2 — Postgres + Valkey cache for screening look-ups.
+      Tests: `tests/unit/test_cache.py`, `tests/integration/test_serving_store.py`
+- [ ] **A3** Analytics SQL [P1] Day 1 — DuckDB over Delta locally; Databricks SQL Day 11–12.
+      Tests: `tests/unit/test_analytics_sql.py`
+- [ ] **A4** Delta Sharing + revocation [P1] Day 2 — Delta Sharing OSS locally; managed sharing with
+      measured revocation on Databricks. Tests: `tests/unit/test_delta_sharing.py`
+- [ ] **A5** API versioning & contract tests [P1] Day 2 — semver, deprecation policy, Schemathesis.
+      Tests: `tests/api/test_versioning.py`, `tests/api/test_schemathesis.py`
+
+## Security (8)
+
+- [ ] **S1** SSO, MFA, SCIM [P0] Day 2 — Keycloak realms per env, OIDC, TOTP MFA, roles per persona.
+      Tests: `tests/security/test_auth.py`, `tests/security/test_scim.py`
+- [ ] **S2** Private networking + WAF [P1] Day 2 — Azure VNet + private endpoints; Coraza WAF with
+      OWASP CRS in front of the API. Tests: `tests/security/test_waf_rules.py`,
+      `tests/unit/test_terraform_network_fmt.py`
+- [ ] **S3** Encryption, per-tenant keys, crypto-shred [P1] Day 2 — envelope encryption per tenant;
+      master key in Key Vault / OpenBao; tenant exit deletes key.
+      Tests: `tests/unit/test_tenant_crypto.py`, `tests/security/test_crypto_shred.py`
+- [ ] **S4** Secrets & rotation [P0] Day 2 — Key Vault + managed identity in Azure; SOPS/age local;
+      gitleaks blocking in CI. Tests: `tests/security/test_no_secrets.py`
+- [ ] **S5** Supply chain [P1] Day 2 — Syft SBOM, Trivy/Grype, cosign-signed images, Dependabot.
+      Tests: `tests/security/test_supply_chain_config.py`
+- [ ] **S6** App security (ASVS L2) [P1] Day 2 — ASVS L2 checklist, Semgrep, ZAP baseline in CI.
+      Tests: `tests/security/test_asvs_checklist.py`
+- [ ] **S7** Detection & response [P1] Day 2 — audit/access logs to Log Analytics / Loki; alert
+      rules on cross-tenant denials, grants, share changes.
+      Tests: `tests/security/test_audit_log.py`, `tests/unit/test_prometheus_rules.py`
+- [ ] **S8** STRIDE threat model [P1] Day 2 — Threat Dragon model committed, mitigations mapped to
+      tests. Tests: `tests/security/test_threat_model_mapping.py`
+
+## Tenancy (4)
+
+- [ ] **T1** Personas [P0] Day 2 — Admin, Insurer A, Bank B junior, Bank B senior, Port C, External
+      regulator. Tests: `tests/security/test_personas.py`
+- [ ] **T2** ABAC tenant mapping [P0] Day 2 — `tenant_membership` drives RLS + OPA; onboarding is a
+      data change. Tests: `tests/security/test_abac.py`
+- [ ] **T3** Materialised regulator share [P1] Day 2 — approved columns, salted-hash pseudonyms,
+      scheduled refresh. Tests: `tests/unit/test_share_materialize.py`
+- [ ] **T4** Physical isolation option [P2] Day 2 — per-tenant schema, bucket and key by script.
+      Tests: `tests/unit/test_physical_isolation.py`
+
+## Compliance (6)
+
+- [ ] **C1** GDPR / UK GDPR, KSA & UAE PDPL [P1] Day 2 — RoPA, DPIA, privacy policy,
+      DSAR/erasure workflow in the app. Tests: `tests/api/test_dsar.py`,
+      `tests/unit/test_compliance_docs.py`
+- [ ] **C2** EU DORA / NIS2 contract pack [P2] Day 2 — exit plan, incident process, resilience
+      reports generated from chaos runs. Tests: `tests/unit/test_resilience_report.py`
+- [ ] **C3** Sanctions-advisory mapping [P1] Day 2 — each detector mapped to published
+      deceptive-shipping typologies. Tests: `tests/unit/test_advisory_map.py`
+- [ ] **C4** Model risk management [P1] Day 2 — model inventory, card, validation notebook,
+      champion/challenger in MLflow. Tests: `tests/unit/test_model_card.py`
+- [ ] **C5** Data residency cells [P1] Day 2 — Terraform regional cell module; EU second region for
+      the failover drill. Tests: `tests/unit/test_terraform_cell_fmt.py`
+- [ ] **C6** Data licence control [P0] Day 1 — `licence` column on every source row; export filters
+      enforce redistribution terms. Tests: `tests/unit/test_licences.py`,
+      `tests/unit/test_export_licence_filter.py`
+
+## Correctness (8)
+
+- [ ] **K1** Three-pillar proofs [P0] Day 1 — conservation equations, canonical multiset digest,
+      oracle parity; SHA-256 receipts. Tests: `tests/unit/test_pillars.py`,
+      `tests/unit/test_receipts.py`, `tests/property/test_conservation_props.py`
+- [ ] **K2** Seeded chaos engine + truth ledger [P0] Day 1 — hash-based deterministic fault
+      injection; truth ledger written before producing.
+      Tests: `tests/unit/test_chaos_generator.py`, `tests/unit/test_faults.py`,
+      `tests/unit/test_truth_ledger.py`
+- [ ] **K3** Scenarios 1–6 [P0] Day 1–2 — schema drift/poison, 6-h blackout, hard kill, spoof
+      flood/hot key, retroactive sanctions, cross-tenant leakage.
+      Tests: `tests/chaos/test_scenarios_1_6.py`
+- [ ] **K4** Scenario 7 regional failover [P1] Day 2 — local two-stack drill; Azure second-region
+      drill Day 10. Tests: `tests/chaos/test_scenario_07.py`
+- [ ] **K5** Scenario 8 provider outage [P1] Day 2 — feed stops; no false dark gaps; coverage
+      banner. Tests: `tests/chaos/test_scenario_08.py`
+- [ ] **K6** Scenario 9 rule/model upgrade [P1] Day 2 — replay with `rule_version` N+1; diff report;
+      old alerts kept as versions. Tests: `tests/chaos/test_scenario_09.py`
+- [ ] **K7** Scenario 10 key revocation / exit [P1] Day 2 — crypto-shred verified; shares revoked;
+      audit evidence. Tests: `tests/chaos/test_scenario_10.py`
+- [ ] **K8** Scenario 11 load surge 5x [P1] Day 2 — replay at 5x; deferred lane absorbs; SLO
+      read-out. Tests: `tests/chaos/test_scenario_11.py`, `tests/load/k6/replay_5x.js`
+
+## Scale & reliability (6)
+
+- [ ] **R1** Scale proof [P1] Day 2 — per-core throughput + state bytes/vessel measured locally;
+      Azure burst; capacity model to 400k vessels (labelled extrapolation).
+      Tests: `tests/unit/test_capacity_model.py`
+- [ ] **R2** SLOs + burn-rate alerts [P1] Day 2 — SLIs, Grafana SLO dashboards, burn-rate alerts.
+      Tests: `tests/unit/test_slo_config.py`, `tests/unit/test_prometheus_rules.py`
+- [ ] **R3** DR: backups, WORM, restore drill [P1] Day 2 — restic backups, MinIO object lock /
+      Azure immutable blob for evidence, timed restore drill.
+      Tests: `tests/unit/test_backup_plan.py`, `tests/integration/test_restore_drill.py`
+- [ ] **R4** Observability [P0] Day 2 — OTel -> Prometheus, Loki, Tempo, Grafana; Azure Monitor in
+      cloud. Tests: `tests/unit/test_otel_setup.py`, `tests/unit/test_dashboards.py`
+- [ ] **R5** On-call alerts & status page [P2] Day 2 — Grafana alerts via ntfy; Upptime status page.
+      Tests: `tests/unit/test_oncall_config.py`
+- [ ] **R6** Runbooks & game days [P1] Day 2 — runbook per alert and per scenario; game day Day 10.
+      Tests: `tests/unit/test_runbook_coverage.py`
+
+## Platform & FinOps (6)
+
+- [ ] **P1** Environments [P1] Day 2 — local (Docker) -> staging (k3d) -> Azure prod rehearsal.
+      Tests: `tests/unit/test_env_matrix.py`
+- [ ] **P2** Canary & progressive rollout [P2] Day 2 — ACA revision traffic split; Argo Rollouts on
+      k3d. Tests: `tests/unit/test_rollout_config.py`
+- [ ] **P3** IaC [P0] Day 1–2 — Terraform (azurerm + databricks) and Databricks Asset Bundles.
+      Tests: `tests/unit/test_terraform_validate.py`, `tests/unit/test_bundle_config.py`
+- [ ] **P4** CI/CD with OIDC [P0] Day 1–2 — PR checks, signed builds, OIDC deploy to Azure.
+      Tests: `tests/unit/test_workflows.py`
+- [ ] **P5** Unit cost FinOps [P1] Day 2 — USD per 1M events from Azure Cost Management + Databricks
+      system tables. Tests: `tests/unit/test_unit_cost.py`
+- [ ] **P6** Per-tenant showback [P2] Day 2 — usage counters per tenant in the workbench.
+      Tests: `tests/unit/test_showback.py`
+
+## Business & delivery (3)
+
+- [ ] **B1** Commercial tiers & feature flags [P2] Day 2 — Screen / Monitor / Enterprise / Sovereign
+      via flags. Tests: `tests/unit/test_feature_flags.py`
+- [ ] **B2** Team model [P1] Day 2 — solo + Claude Code + 2–3 unpaid design partners for review.
+      Tests: `tests/unit/test_team_docs.py`
+- [ ] **B3** ADRs 001–008 [P1] Day 1–2 — decisions recorded with revisit triggers.
+      Tests: `tests/unit/test_adrs.py`
+
+---
+
+## Demo & launch tasks (Days 9–12)
+
+- [ ] demo/storyline.md + demo/seed.py (planted tanker: dark -> STS -> draught -> retro sanction)
+- [ ] Playwright 3-min video `demo/videos/tideline_demo_3min.webm` (1920x1080, captions)
+- [ ] Short clips: chaos console (kill + recover, 0/0 receipt), tenant switch, sanctions time machine
+- [ ] 60-second cut
+- [ ] 5 LinkedIn screenshots in `demo/screenshots/` (1200x1500 or 1080x1350)
+- [ ] `demo/linkedin_post.md` (hook, plain-words product, 3–5 measured results, stack, demo link,
+      synthetic-data note, hashtags) + 5-slide carousel text
+- [ ] `demo/proof/` bundle: receipts, test counts, coverage, load + DR results, Azure + Databricks
+      cost reports, Unity Catalog audit screenshots
+- [ ] Public DuckDB-WASM control tower deployed (Cloudflare Pages / GitHub Pages) + README hero GIF
+- [ ] Day 12 definition-of-done check, `terraform destroy` (after owner confirms), orphan check,
+      final spend recorded in PROGRESS.md
+
+## Cloud execution tasks (Days 4–8) — require owner approval before any apply
+
+- [ ] Day 4 Azure foundation apply, GitHub OIDC, 30-min kill switch
+- [ ] Day 5 containers, live AIS via Event Hubs, negative tests, Prowler/Checkov, canary, k6 1x+5x,
+      second-region drill + destroy, restore drill, cost export
+- [ ] Day 6 Databricks trial, workspace, Unity Catalog, bundle deploy, SDP + stateful job, chaos 1–3
+- [ ] Day 7 UC filters/masks/personas, audit + lineage, Delta Sharing revocation timing, chaos 4–6,
+      MLflow, AutoML, feature tables, Model Serving (then delete), Databricks SQL, system-table
+      FinOps
+- [ ] Day 8 export proof artefacts into `demo/proof/`, tag `v1.0.0`, stop compute
+
+---
+
+## § Overflow and honest status
+
+Build starts Day 1 (2 Dec 2026). Nothing above is ticked until its code **and** tests are green;
+each tick records the test files that prove it. Cloud-execution items stay unticked until actually
+applied with owner approval. Numbers measured locally are labelled `[LOCAL]`; anything not yet
+measured is labelled `[TARGET]`.
+
+See `LIMITATIONS.md` for the five paid items served by free substitutes behind switchable adapters.
