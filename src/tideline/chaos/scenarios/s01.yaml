@@ -1,0 +1,90 @@
+# TIDELINE chaos scenario s01 - clean baseline.
+#
+# SYNTHETIC: every hull, name and IMO below is invented. No real vessel is described.
+#
+# The control case. Three hulls report on schedule for ninety minutes with no faults at all, which
+# makes it the one scenario where the expected answer is obvious: every delivery is accepted into
+# the HOT lane, Bronze holds exactly as many rows as the world contained, and nothing is detected.
+# A failure here is never subtle - it means the pipeline is wrong about the easy case.
+scenario: s01
+title: Clean baseline
+description: >
+  Three hulls, ninety minutes, no faults. Proves the pipeline is conservative when nothing is
+  wrong: one disposition per delivery, no duplicates, no findings, and a DuckDB oracle that agrees
+  on every row.
+seed: 20261202
+start_iso: "2026-12-02T00:00:00Z"
+batch_size: 40
+proves:
+  - every delivery is ACCEPTED into the HOT lane
+  - Bronze row count equals the fact count
+  - no silence findings are published
+  - the oracle agrees on every delivery
+
+tenants:
+  - tenant_id: alpha-bank
+    display_name: Alpha Trade Bank (SYNTHETIC)
+    kind: BANK
+  - tenant_id: northsea-mutual
+    display_name: North Sea Mutual P&I (SYNTHETIC)
+    kind: INSURER
+  - tenant_id: supervisor
+    display_name: National Maritime Supervisor (SYNTHETIC)
+    kind: REGULATOR
+
+vessels:
+  - mmsi: 219000101
+    name: NORDIC DAWN
+    imo: 9123453
+    call_sign: OXND2
+    flag: DNK
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 55.6761
+    lon: 12.5683
+    course_deg: 183.0
+    speed_knots: 3.0
+    draught: 9.6
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 90
+
+  - mmsi: 538000202
+    name: GULF HERALD
+    imo: 9234563
+    call_sign: V7GH4
+    flag: MHL
+    ship_type: 80
+    tenant: northsea-mutual
+    lat: 56.5
+    lon: 3.0
+    course_deg: 183.0
+    speed_knots: 11.4
+    draught: 12.2
+    step_seconds: 60
+    dark_gap_threshold_hours: 4.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 90
+
+  - mmsi: 219000303
+    name: BALTIC CARRIER
+    imo: 9345673
+    call_sign: OUBC7
+    flag: DNK
+    ship_type: 70
+    tenant: alpha-bank
+    lat: 55.4
+    lon: 12.9
+    course_deg: 15.0
+    speed_knots: 3.0
+    draught: 7.4
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 90
+
+faults: []

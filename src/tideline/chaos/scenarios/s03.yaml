@@ -1,0 +1,66 @@
+# TIDELINE chaos scenario s03 - late and out of order.
+#
+# SYNTHETIC: every hull, name and IMO below is invented.
+#
+# The lane rules exist for this scenario. A delivery whose delay exceeds L - 2*trigger cannot be
+# trusted to a HOT micro-batch, and one whose event time is already behind the watermark cannot be
+# applied by appending - it has to correct what was published (architecture rule 1). Arrival order
+# is scrambled on top, because a feed that is merely slow and a feed that is out of order fail
+# differently and both happen.
+scenario: s03
+title: Late and out-of-order delivery
+description: >
+  Two hulls over three hours. One delivery in five arrives twenty-five minutes behind its event
+  time, and arrival order is shuffled in windows of six. Proves the lane split stays exhaustive,
+  the watermark never rewinds, late rows reach Bronze and Silver like any other fact, and the
+  oracle - which is order-blind by construction - still agrees on every disposition.
+seed: 20261202
+start_iso: "2026-12-02T00:00:00Z"
+batch_size: 40
+proves:
+  - deliveries beyond the HOT threshold are dispositioned DEFERRED
+  - rows behind the watermark are routed to the late lane
+  - the watermark is monotone across every batch
+  - the oracle agrees on every disposition despite the scrambled order
+
+vessels:
+  - mmsi: 219000101
+    name: NORDIC DAWN
+    imo: 9123453
+    flag: DNK
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 55.6761
+    lon: 12.5683
+    course_deg: 183.0
+    speed_knots: 3.0
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 175
+
+  - mmsi: 538000202
+    name: GULF HERALD
+    imo: 9234563
+    flag: MHL
+    ship_type: 80
+    tenant: northsea-mutual
+    lat: 56.5
+    lon: 3.0
+    course_deg: 183.0
+    speed_knots: 11.4
+    step_seconds: 60
+    dark_gap_threshold_hours: 4.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 175
+
+faults:
+  - kind: LATE
+    probability: 0.2
+    extra_minutes: 25.0
+    note: a backlogged consumer group catching up
+  - kind: REORDER
+    window: 6
+    note: partition fan-in with no global ordering

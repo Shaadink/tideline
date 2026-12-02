@@ -1,0 +1,102 @@
+# TIDELINE chaos scenario s04 - going dark, and taking it back.
+#
+# SYNTHETIC: every hull, name and IMO below is invented. None of these vessels exists, and nothing
+# here is an allegation about any real ship or operator.
+#
+# This is the product's headline claim under test. Three hulls stop appearing, for three different
+# reasons, and the platform has to tell them apart:
+#
+#   * NORDIC DAWN switches its transmitter off. The facts never existed.
+#   * GULF HERALD keeps transmitting; the provider stops delivering. The facts exist in the truth
+#     ledger with no delivery, which is exactly how a satellite coverage hole looks from inside.
+#   * BALTIC CARRIER has a provider outage too, but the provider backfills one message from the
+#     middle of the hole once it recovers - long after the platform has already published a dark
+#     window. The published finding is then wrong, and has to be withdrawn rather than quietly
+#     overwritten (D-032, architecture rule 2).
+scenario: s04
+title: Dark gaps, a coverage hole and a retraction
+description: >
+  Three hulls over seven hours. One goes dark, one is withheld by its provider, and one is
+  withheld and then partly backfilled so that a published dark window must be corrected. Proves
+  the silence lifecycle end to end and that the live effect set after corrections equals what a
+  batch recomputation says it should be.
+seed: 20261202
+start_iso: "2026-12-02T00:00:00Z"
+batch_size: 40
+proves:
+  - a transmitter that goes dark produces one confirmed, closed dark window
+  - a provider outage is indistinguishable from going dark, and is reported
+  - a backfilled message inside a published window withdraws it by a new version
+  - no live effect survives that the oracle does not expect
+
+vessels:
+  - mmsi: 219000101
+    name: NORDIC DAWN
+    imo: 9123453
+    call_sign: OXND2
+    flag: DNK
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 55.6761
+    lon: 12.5683
+    course_deg: 183.0
+    speed_knots: 3.0
+    draught: 9.6
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 60
+      - behaviour: DARK_GAP
+        minutes: 180
+      - behaviour: UNDERWAY
+        minutes: 180
+
+  - mmsi: 538000202
+    name: GULF HERALD
+    imo: 9234563
+    call_sign: V7GH4
+    flag: MHL
+    ship_type: 80
+    tenant: northsea-mutual
+    lat: 56.5
+    lon: 3.0
+    course_deg: 183.0
+    speed_knots: 11.4
+    draught: 12.2
+    step_seconds: 60
+    dark_gap_threshold_hours: 4.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 60
+      - behaviour: PROVIDER_OUTAGE
+        minutes: 300
+        backfill: none
+      - behaviour: UNDERWAY
+        minutes: 60
+
+  - mmsi: 219000303
+    name: BALTIC CARRIER
+    imo: 9345673
+    call_sign: OUBC7
+    flag: DNK
+    ship_type: 70
+    tenant: alpha-bank
+    lat: 55.4
+    lon: 12.9
+    course_deg: 15.0
+    speed_knots: 3.0
+    draught: 7.4
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 60
+      - behaviour: PROVIDER_OUTAGE
+        minutes: 150
+        backfill: middle
+        backfill_delay_minutes: 95.0
+      - behaviour: UNDERWAY
+        minutes: 210
+
+faults: []

@@ -1,0 +1,61 @@
+# TIDELINE chaos scenario s02 - duplicate storm.
+#
+# SYNTHETIC: every hull, name and IMO below is invented.
+#
+# Feeds repeat themselves: a reconnecting websocket replays its buffer, two receivers hear the same
+# transmission, an upstream aggregator sends the same batch twice. None of that may produce a
+# second business effect (architecture rule 5), and none of it may be silently discarded either -
+# a duplicate is a disposition, not a dropped row (rule 3).
+scenario: s02
+title: Duplicate storm
+description: >
+  Two hulls over two hours with two in five deliveries arriving three times, seconds apart. Proves
+  the first copy wins, every later copy is dispositioned DUPLICATE, Bronze gains nothing from a
+  replay, and the identity set the oracle derives from the truth ledger matches Bronze exactly.
+seed: 20261202
+start_iso: "2026-12-02T00:00:00Z"
+batch_size: 40
+proves:
+  - repeated deliveries are dispositioned DUPLICATE, never dropped
+  - Bronze holds one row per distinct identity
+  - re-offering the whole stream produces no new effect
+  - the oracle's identity set matches Bronze
+
+vessels:
+  - mmsi: 219000101
+    name: NORDIC DAWN
+    imo: 9123453
+    flag: DNK
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 55.6761
+    lon: 12.5683
+    course_deg: 183.0
+    speed_knots: 3.0
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 115
+
+  - mmsi: 538000202
+    name: GULF HERALD
+    imo: 9234563
+    flag: MHL
+    ship_type: 80
+    tenant: northsea-mutual
+    lat: 56.5
+    lon: 3.0
+    course_deg: 90.0
+    speed_knots: 11.4
+    step_seconds: 60
+    dark_gap_threshold_hours: 4.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 115
+
+faults:
+  - kind: DUPLICATE
+    probability: 0.4
+    copies: 3
+    note: a reconnecting consumer replaying its buffer

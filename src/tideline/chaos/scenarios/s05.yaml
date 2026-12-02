@@ -1,0 +1,72 @@
+# TIDELINE chaos scenario s05 - malformed, colliding and unregistered.
+#
+# SYNTHETIC: every hull, name and IMO below is invented.
+#
+# Everything that must be refused, refused for the right reason and counted anyway. A latitude of
+# 200 is a quarantine; a feed with no licence registration is a policy rejection, because a row
+# with no provenance cannot be exported safely (architecture rule 10); and two payloads claiming
+# one identity are an ID collision, which is kept and flagged rather than silently resolved
+# (rule 4). The conservation equation has to hold across all of it: nothing may vanish.
+scenario: s05
+title: Malformed payloads, identity collisions and an unregistered feed
+description: >
+  Two hulls over two hours, with damaged payloads, payloads that differ only outside the identity
+  fields, deliveries from a feed that has no licence entry, and a few outright losses. Proves every
+  delivery still receives exactly one disposition, that the reason is the right one, and that the
+  oracle derives the same verdict from the delivered bytes alone.
+seed: 20261202
+start_iso: "2026-12-02T00:00:00Z"
+batch_size: 40
+proves:
+  - a payload outside the contract's ranges is QUARANTINED, not dropped
+  - a delivery from an unregistered feed is POLICY_REJECTED
+  - two payloads sharing an identity are both kept, the second as ID_COLLISION
+  - the conservation equation holds with zero unaccounted deliveries
+
+vessels:
+  - mmsi: 219000101
+    name: NORDIC DAWN
+    imo: 9123453
+    flag: DNK
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 55.6761
+    lon: 12.5683
+    course_deg: 183.0
+    speed_knots: 3.0
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 115
+
+  - mmsi: 422000404
+    name: PERSIAN LOTUS
+    imo: 9456783
+    flag: IRN
+    ship_type: 80
+    tenant: northsea-mutual
+    lat: 26.5
+    lon: 56.3
+    course_deg: 120.0
+    speed_knots: 6.0
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 115
+
+faults:
+  - kind: CORRUPT
+    probability: 0.08
+    note: a decoder emitting out-of-range fields
+  - kind: ID_COLLISION
+    probability: 0.06
+    note: an aggregator re-stamping a message it has already forwarded
+  - kind: UNREGISTERED_SOURCE
+    probability: 0.04
+    source: rogue-feed
+    note: a misconfigured connector pointing at an unlicensed mirror
+  - kind: DROP
+    probability: 0.03
+    note: ordinary packet loss
