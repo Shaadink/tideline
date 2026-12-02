@@ -92,3 +92,37 @@ back. ruff clean, mypy clean (49 files). Honesty-label check clean.
 **Next:** module 4 — Bronze writer, lane split and Silver normalisation.
 
 **Blockers:** none.
+
+## 2026-12-02 — Module 4: Bronze, lanes, Silver
+
+**Built:**
+
+- `streaming/lanes.py`: the monotone `Watermark` (`W = max(event_ts) - L`, with checkpointable
+  state that refuses to load under a different lateness) and `LaneSplitter`, which answers the two
+  independent questions on every row — which lane the *delay* earns, and whether the *watermark*
+  has already passed it. One batch in, three disjoint buckets out, with `assert_conserved()` run on
+  every split, so a lost row or a rewound watermark is a `ProofFailure` and not a quiet shortfall.
+- `streaming/bronze.py`: append-only landing with batch-grain idempotence. A batch's identity is
+  the order-independent, multiplicity-sensitive digest of its event ids; writing it twice is a
+  no-op that returns the original receipt. Part files are never overwritten, and `verify()` reads
+  the dataset back, recomputes every receipt, and reports part files that belong to no manifest.
+- `streaming/silver.py`: normalisation and enrichment — per-vessel gap, distance, bearing and
+  implied speed (the four numbers every movement detector is a predicate over, defined once);
+  zone ids, the dark-gap threshold that applies at that position, port and anchorage membership,
+  three H3 resolutions. The two admission gates (40/min rate cap, MMSI probation) mark rather than
+  drop. Per-vessel state is evicted on event time and hard-capped, so a replay evicts exactly what
+  the live run did and a flood of spoofed MMSI values cannot exhaust memory.
+- `tests/factories.py` gained `envelope()` and `track()`, which build envelopes through the real
+  extractor and `build_envelope` — a hand-made envelope could carry an `event_id` no hashing rule
+  would ever produce.
+
+Decisions recorded as D-025 to D-031, including the two-axis lane/arrival split, batch-start
+watermark semantics, and why Silver marks instead of dropping.
+
+**Tests:** 670 pass (new: `tests/unit/{test_lanes,test_bronze,test_silver}.py`, 131 tests). ruff
+clean, mypy clean (52 files), honesty-label check clean.
+
+**Next:** module 5 — `vessel_processor` (per-vessel state and event-time silence timers),
+`late_correction` (versioned MERGE into Gold) and `sinks`.
+
+**Blockers:** none.

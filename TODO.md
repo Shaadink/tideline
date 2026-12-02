@@ -21,7 +21,8 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       45-min dedup ring, 40/min rate cap, MMSI probation, kinematics, deferred late lane with
       correction MERGE.
       Tests: `tests/unit/test_lanes.py`, `tests/unit/test_vessel_processor.py`,
-      `tests/unit/test_bronze_silver.py`, `tests/unit/test_late_correction.py`,
+      `tests/unit/test_bronze.py`, `tests/unit/test_silver.py`,
+      `tests/unit/test_late_correction.py`,
       `tests/unit/test_sinks.py`, `tests/clock_advance/test_timers.py`,
       `tests/property/test_dedup_props.py`, `tests/property/test_conservation_props.py`
 - [ ] **M3** Detection Engine [P0] Day 1 — dark gap (retract/confirm), spoof jump, identity change,

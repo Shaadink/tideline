@@ -11,7 +11,7 @@ from typing import Any
 
 from tests.conftest import T0
 from tideline.common.timeutil import MS_PER_MINUTE, to_epoch_ms
-from tideline.ingest.envelope import EnvelopeFields, RawDelivery
+from tideline.ingest.envelope import AisPosition, EnvelopeFields, RawDelivery, build_envelope
 from tideline.ingest.validate import FieldExtractor
 
 #: Reference event time used across the suite.
@@ -110,3 +110,48 @@ def extractors() -> dict[str, FieldExtractor]:
     return dict.fromkeys(
         ("dma", "marinecadastre", "digitraffic", "kystverket", "aisstream", "chaos", "demo"), shared
     )
+
+
+def envelope(
+    *,
+    source: str = "dma",
+    delay_minutes: float = 1.0,
+    receiver: str | None = "station-01",
+    keep_raw_payload: bool = False,
+    **payload_overrides: Any,
+) -> AisPosition:
+    """Return a canonical :class:`AisPosition` built the way ingest builds one.
+
+    Goes through the real extractor and :func:`build_envelope`, so identity, sentinel mapping and
+    provenance are all exactly what the pipeline would have produced. Streaming tests need
+    envelopes rather than deliveries, but must not hand-construct them: a hand-made envelope could
+    carry an ``event_id`` no hashing rule would ever produce.
+    """
+    body = ais_payload(**payload_overrides)
+    raw = delivery(source=source, payload=body, delay_minutes=delay_minutes, receiver=receiver)
+    fields = PassthroughExtractor().extract(body)
+    return build_envelope(raw, fields, keep_raw_payload=keep_raw_payload)
+
+
+def track(
+    *,
+    mmsi: int = 219000001,
+    start_ts_ms: int = T0_MS,
+    step_seconds: int = 60,
+    count: int = 5,
+    lat: float = 55.6761,
+    lon: float = 12.5683,
+    lat_step: float = 0.01,
+    **overrides: Any,
+) -> list[AisPosition]:
+    """Return a deterministic ascending-time track for one vessel."""
+    return [
+        envelope(
+            mmsi=mmsi,
+            event_ts_ms=start_ts_ms + index * step_seconds * 1_000,
+            lat=lat + index * lat_step,
+            lon=lon,
+            **overrides,
+        )
+        for index in range(count)
+    ]

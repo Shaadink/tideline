@@ -166,3 +166,61 @@ presented as authoritative: `load_unlocode_csv`, `load_wpi_geojson` and `load_ge
 full registers and the Marine Regions boundaries when an operator supplies the downloads, and
 `PortRegistry.extend` / `ZoneRegistry.extend` merge them over the subset. The zone polygons are
 explicitly not legal maritime boundaries.
+
+**D-025 — Bronze is idempotent at batch grain, keyed by an order-independent digest of the
+batch's event ids.** `LocalBronzeWriter.write` computes `multiset_digest` over the batch's
+`event_id` values, writes one part file per partition named for that digest, and writes a manifest
+last. A second attempt to write the same batch is a no-op that returns the original receipt, so
+re-running an ingest or a replay cannot double-count — pillar 2 at the storage layer. The digest is
+multiplicity-sensitive on purpose: a batch holding an event twice is a *different* batch, and
+collapsing the two would hide a duplication bug rather than prevent one. Alternatives rejected:
+per-row upsert (Bronze must be append-only, and an upsert key makes "what did we know at system
+time S" unanswerable) and a monotonic batch counter (not reproducible across a replay, so two runs
+of the same data would disagree about batch identity). Part files are never overwritten: a part
+file present without a manifest means a previous run died mid-write, and the next write raises
+rather than appending to a partition no receipt describes.
+
+**D-026 — Bronze is newline-delimited canonical JSON locally and Delta under Spark, with
+format-independent receipts.** Bronze holds the raw payload of six sources whose shapes share no
+column schema, and an investigator must be able to read a Bronze file without a cluster, so the
+local writer uses JSONL. The receipt's `content_digest` is computed from row content (each row's
+`payload_hash`, falling back to a digest of the whole row), never from file bytes, so the local and
+Delta writers produce the same receipt for the same rows and the oracle can compare them directly.
+Risk accepted and recorded: two writers mean two code paths, which is the cost ADR 0003 already
+chose to pay; the shared receipt is what keeps them honest.
+
+**D-027 — Lane and arrival are two independent axes, both recorded on every row.** The lane
+(HOT/DEFERRED) is a function of *delay*, `received_ts - event_ts`, and needs no shared state. The
+arrival (IN_WINDOW/LATE) is a function of the *watermark*, and needs the whole stream's history. A
+row can be HOT and LATE at once — a prompt delivery whose windows the stream has already closed —
+and collapsing the two into a single "late" flag would either send prompt deliveries down the
+correction path or let genuinely late ones be folded into closed windows. Both are stored in
+Bronze, because a row's arrival classification cannot be recomputed later: the watermark has moved.
+
+**D-028 — Within a micro-batch, every row is classified against the watermark as it stood at the
+start of the batch.** This matches Spark's own semantics and is what makes a replay of the same
+batches reproduce the same split. Classifying against a watermark that the row itself had just
+advanced would make every row look on time, and the LATE bucket would only ever contain rows that
+lost a race.
+
+**D-029 — Silver marks, never drops.** The two admission gates (40 positions per vessel per
+event-minute, and MMSI probation until two positions at least 30 s apart) produce a Silver row
+carrying a `suppressions` list and `eligible_for_detection = false`, rather than filtering the row
+out. Dropping would break the conservation equation that pillar 1 checks; filtering silently would
+make an investigator's "why was there no alert?" unanswerable. Probation lapses after 30 minutes of
+silence, because MMSI values are recycled and a long-dormant number reappearing deserves the same
+scepticism as a new one. Only positions count towards leaving probation: a static message is no
+evidence that a transmitter is really there.
+
+**D-030 — The dark-gap threshold is resolved at position time and carried on the Silver row.** The
+detector must use the threshold that applied *where the vessel went silent*, not where it is now,
+so `dark_gap_threshold_hours` is computed in Silver from the zone registry plus the vessel's moored
+state (D-022) and stored. The alternative — looking the threshold up in the detector from the
+vessel's current position — would give a vessel that drifted out of a corridor while dark the
+open-sea threshold, which is exactly backwards.
+
+**D-031 — An out-of-order row gets no kinematics and does not advance per-vessel state.** A row
+below a hull's own high-water event time would otherwise produce a negative gap and an implied
+speed with no physical meaning, which the spoof detector would read as a teleport. Such rows are
+flagged `out_of_order`, are not charged against the vessel's event-minute rate budget (one burst of
+late data must not suppress live positions), and are applied through the correction path.
