@@ -1,0 +1,112 @@
+"""Deterministic builders shared by the test suite.
+
+Nothing here is random: every value is derived from its inputs, so a failing test can be
+reproduced from its parameters alone.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from tests.conftest import T0
+from tideline.common.timeutil import MS_PER_MINUTE, to_epoch_ms
+from tideline.ingest.envelope import EnvelopeFields, RawDelivery
+from tideline.ingest.validate import FieldExtractor
+
+#: Reference event time used across the suite.
+T0_MS: int = to_epoch_ms(T0)
+
+
+class PassthroughExtractor(FieldExtractor):
+    """Maps an already-canonical payload onto :class:`EnvelopeFields`.
+
+    Used by module 2 tests, which are about validation and identity rather than about any
+    particular source format. Real sources get their own adapters in module 3.
+    """
+
+    def extract(self, payload: Mapping[str, Any]) -> EnvelopeFields:
+        """Return the envelope fields taken verbatim from a canonical payload."""
+        return EnvelopeFields(
+            mmsi=payload["mmsi"],
+            event_ts_ms=payload["event_ts_ms"],
+            lat=payload.get("lat"),
+            lon=payload.get("lon"),
+            sog=payload.get("sog"),
+            cog=payload.get("cog"),
+            heading=payload.get("heading"),
+            rot=payload.get("rot"),
+            nav_status=payload.get("nav_status"),
+            imo=payload.get("imo"),
+            call_sign=payload.get("call_sign"),
+            vessel_name=payload.get("vessel_name"),
+            ship_type=payload.get("ship_type"),
+            flag=payload.get("flag"),
+            draught=payload.get("draught"),
+            destination=payload.get("destination"),
+            eta_ts_ms=payload.get("eta_ts_ms"),
+            message_type=payload.get("message_type"),
+        )
+
+
+class ExplodingExtractor(FieldExtractor):
+    """An extractor that always fails, to prove extraction errors become a parse quarantine."""
+
+    def extract(self, payload: Mapping[str, Any]) -> EnvelopeFields:
+        """Always raise."""
+        raise ValueError("synthetic extraction failure")
+
+
+def ais_payload(
+    *,
+    mmsi: int = 219000001,
+    event_ts_ms: int = T0_MS,
+    lat: float | None = 55.6761,
+    lon: float | None = 12.5683,
+    sog: float | None = 11.4,
+    cog: float | None = 183.2,
+    **overrides: Any,
+) -> dict[str, Any]:
+    """Return a canonical AIS payload with sensible Danish-waters defaults."""
+    payload: dict[str, Any] = {
+        "mmsi": mmsi,
+        "event_ts_ms": event_ts_ms,
+        "lat": lat,
+        "lon": lon,
+        "sog": sog,
+        "cog": cog,
+        "heading": 183,
+        "nav_status": 0,
+        "ship_type": 80,
+        "message_type": 1,
+    }
+    payload.update(overrides)
+    return {key: value for key, value in payload.items() if value is not None}
+
+
+def delivery(
+    *,
+    source: str = "dma",
+    payload: Mapping[str, Any] | None = None,
+    delay_minutes: float = 1.0,
+    receiver: str | None = "station-01",
+    sequence: int | None = None,
+) -> RawDelivery:
+    """Return a :class:`RawDelivery` whose received time is *delay_minutes* after the event."""
+    body = dict(payload) if payload is not None else ais_payload()
+    event_ts_ms = int(body.get("event_ts_ms", T0_MS))
+    return RawDelivery(
+        source=source,
+        payload=body,
+        received_ts_ms=event_ts_ms + int(delay_minutes * MS_PER_MINUTE),
+        receiver=receiver,
+        sequence=sequence,
+    )
+
+
+def extractors() -> dict[str, FieldExtractor]:
+    """Return a passthrough extractor for every source the tests use."""
+    shared = PassthroughExtractor()
+    return dict.fromkeys(
+        ("dma", "marinecadastre", "digitraffic", "kystverket", "aisstream", "chaos", "demo"), shared
+    )

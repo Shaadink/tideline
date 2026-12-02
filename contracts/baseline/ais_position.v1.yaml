@@ -1,0 +1,251 @@
+# TIDELINE contract: canonical AIS position delivery.
+#
+# This is the only shape the streaming core accepts. Every adapter maps its source format onto
+# this envelope; anything that cannot be mapped is quarantined with a named cause rather than
+# coerced. The contract is checked in CI against contracts/baseline/ais_position.v1.yaml:
+# adding an optional field is compatible, anything else needs ais_position.v2.yaml.
+contract: ais_position
+version: 1
+status: active
+owner: tideline-core
+description: >-
+  One AIS position report as delivered by a source adapter, with provenance and the deterministic
+  identity fields required by architecture rules 4 and 10.
+compatibility:
+  # Consumers must tolerate unknown fields so a v1 producer can be upgraded independently.
+  unknown_fields: ignore
+  # Fields that may never change meaning, type or nullability without a major version.
+  frozen:
+    - event_id
+    - payload_hash
+    - source
+    - mmsi
+    - event_ts_ms
+
+identity:
+  # Architecture rule 4. The receiver is deliberately absent from the event_id input.
+  event_id:
+    algorithm: sha256-first-32-hex
+    separator: "|"
+    inputs:
+      - field: source
+      - field: mmsi
+      - field: event_ts_ms
+      - field: lat
+        scale: 100000
+      - field: lon
+        scale: 100000
+      - field: sog
+        scale: 10
+      - field: cog
+        scale: 10
+    missing_token: "NA"
+    rounding: half-up
+  payload_hash:
+    algorithm: sha256
+    encoding: canonical-json-sorted-keys-utf8-nulls-dropped
+
+fields:
+  # --- identity and provenance -------------------------------------------------------------
+  - name: event_id
+    type: string
+    required: true
+    length: 32
+    pattern: "^[0-9a-f]{32}$"
+    description: Deterministic event identity (architecture rule 4).
+  - name: payload_hash
+    type: string
+    required: true
+    length: 64
+    pattern: "^[0-9a-f]{64}$"
+    description: sha256 of the canonical source payload; detects ID_COLLISION.
+  - name: source
+    type: string
+    required: true
+    enum:
+      - dma
+      - marinecadastre
+      - digitraffic
+      - kystverket
+      - aisstream
+      - aishub
+      - chaos
+      - demo
+    description: Registered source id; must exist in tideline.common.licences.SOURCES.
+  - name: source_fidelity
+    type: string
+    required: true
+    enum:
+      - TERRESTRIAL_LIVE
+      - TERRESTRIAL_HISTORICAL
+      - SATELLITE_LICENSED
+      - SYNTHETIC
+    description: How the observation was made. SYNTHETIC must be labelled wherever shown.
+  - name: licence
+    type: string
+    required: true
+    description: Licence id governing redistribution (architecture rule 10, feature C6).
+  - name: receiver
+    type: string
+    required: false
+    nullable: true
+    max_length: 64
+    description: >-
+      Receiving station or aggregator node. Excluded from event_id so the same transmission seen
+      twice collapses to one event and the second delivery becomes a DUPLICATE.
+
+  # --- time --------------------------------------------------------------------------------
+  - name: event_ts_ms
+    type: integer
+    required: true
+    minimum: 946684800000        # 2000-01-01T00:00:00Z
+    maximum: 4102444800000       # 2100-01-01T00:00:00Z
+    unit: epoch_milliseconds
+    description: Event time. The only truth for ordering (architecture rule 1).
+  - name: received_ts_ms
+    type: integer
+    required: true
+    minimum: 946684800000
+    maximum: 4102444800000
+    unit: epoch_milliseconds
+    description: When TIDELINE received the delivery. Used only for lane admission.
+  - name: ingest_ts_ms
+    type: integer
+    required: false
+    nullable: true
+    unit: epoch_milliseconds
+    description: When the row was written to Bronze. System time for bitemporal reasoning.
+
+  # --- vessel identity as reported ---------------------------------------------------------
+  - name: mmsi
+    type: integer
+    required: true
+    minimum: 1
+    maximum: 999999999
+    description: >-
+      Maritime Mobile Service Identity exactly as reported. Nine digits for a ship station;
+      shorter values occur and are kept, because rewriting a reported identifier would destroy
+      the evidence of a malformed transmission.
+  - name: imo
+    type: integer
+    required: false
+    nullable: true
+    minimum: 1000000
+    maximum: 9999999
+    description: IMO number when the static message supplied one; validated by checksum.
+  - name: call_sign
+    type: string
+    required: false
+    nullable: true
+    max_length: 16
+  - name: vessel_name
+    type: string
+    required: false
+    nullable: true
+    max_length: 120
+    description: Name as reported. Free text; normalised only for screening, never in place.
+  - name: ship_type
+    type: integer
+    required: false
+    nullable: true
+    minimum: 0
+    maximum: 255
+    description: ITU-R M.1371 ship and cargo type code.
+  - name: flag
+    type: string
+    required: false
+    nullable: true
+    max_length: 3
+    description: ISO 3166-1 alpha-2 or alpha-3 flag state, derived from the MMSI MID.
+
+  # --- kinematics --------------------------------------------------------------------------
+  - name: lat
+    type: number
+    required: false
+    nullable: true
+    minimum: -90.0
+    maximum: 90.0
+    unit: degrees
+  - name: lon
+    type: number
+    required: false
+    nullable: true
+    minimum: -180.0
+    maximum: 180.0
+    unit: degrees
+  - name: sog
+    type: number
+    required: false
+    nullable: true
+    minimum: 0.0
+    maximum: 102.3
+    unit: knots
+    description: Speed over ground. 102.3 is the AIS "not available" sentinel and is mapped to null.
+  - name: cog
+    type: number
+    required: false
+    nullable: true
+    minimum: 0.0
+    maximum: 360.0
+    unit: degrees
+    description: Course over ground. 360.0 is the AIS "not available" sentinel.
+  - name: heading
+    type: integer
+    required: false
+    nullable: true
+    minimum: 0
+    maximum: 359
+    unit: degrees
+    description: True heading. 511 is the AIS "not available" sentinel and is mapped to null.
+  - name: rot
+    type: number
+    required: false
+    nullable: true
+    minimum: -720.0
+    maximum: 720.0
+    unit: degrees_per_minute
+    description: Rate of turn.
+  - name: nav_status
+    type: integer
+    required: false
+    nullable: true
+    minimum: 0
+    maximum: 15
+    description: Navigational status code; 1 = at anchor, 5 = moored, 8 = sailing.
+
+  # --- voyage ------------------------------------------------------------------------------
+  - name: draught
+    type: number
+    required: false
+    nullable: true
+    minimum: 0.0
+    maximum: 25.5
+    unit: metres
+    description: Reported maximum present static draught. Drives the draught-shift detector.
+  - name: destination
+    type: string
+    required: false
+    nullable: true
+    max_length: 40
+    description: Free-text destination as keyed by the crew. Unreliable by nature.
+  - name: eta_ts_ms
+    type: integer
+    required: false
+    nullable: true
+    unit: epoch_milliseconds
+
+  # --- message bookkeeping -----------------------------------------------------------------
+  - name: message_type
+    type: integer
+    required: false
+    nullable: true
+    minimum: 1
+    maximum: 27
+    description: AIS message type; 1/2/3 position report, 5 static, 18/19 class B, 24 class B static.
+  - name: raw_payload
+    type: object
+    required: false
+    nullable: true
+    description: >-
+      The source payload as received, kept so a quarantined or disputed row can be re-derived.
+      Immutable in Bronze; never read by business logic.

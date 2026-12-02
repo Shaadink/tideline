@@ -1,0 +1,203 @@
+# TIDELINE contract: one bitemporal sanctions assertion.
+#
+# An assertion is not "entity X is sanctioned". It is "list L, as published at valid_from and
+# as known to us from system_from, asserts that entity X is designated". That distinction is the
+# whole product: it lets TIDELINE answer "what did we know at system time S about valid time T"
+# (feature M4, architecture rule 2).
+contract: sanctions_assertion
+version: 1
+status: active
+owner: tideline-ledger
+description: >-
+  A single designation fact from a published sanctions list, carrying both time axes and the
+  snapshot hash that proves which publication it came from.
+compatibility:
+  unknown_fields: ignore
+  frozen:
+    - assertion_id
+    - subject_key
+    - list_id
+    - valid_from_ms
+    - system_from_ms
+
+identity:
+  assertion_id:
+    algorithm: sha256-first-32-hex
+    separator: "|"
+    inputs:
+      - field: list_id
+      - field: subject_key
+      - field: programme
+      - field: valid_from_ms
+      - field: snapshot_hash
+    description: >-
+      Deterministic so re-ingesting the same snapshot is a DUPLICATE, not a new assertion.
+
+fields:
+  - name: assertion_id
+    type: string
+    required: true
+    length: 32
+    pattern: "^[0-9a-f]{32}$"
+  - name: list_id
+    type: string
+    required: true
+    enum: [ofac_sdn, ofac_cons, uk_sanctions, eu_sanctions, un_sanctions]
+  - name: snapshot_hash
+    type: string
+    required: true
+    length: 64
+    pattern: "^[0-9a-f]{64}$"
+    description: sha256 of the downloaded list file. The evidence that this row was published.
+  - name: snapshot_published_ms
+    type: integer
+    required: false
+    nullable: true
+    unit: epoch_milliseconds
+    description: Publication timestamp declared by the list itself, when it declares one.
+
+  # --- subject ------------------------------------------------------------------------------
+  - name: subject_key
+    type: string
+    required: true
+    max_length: 128
+    description: >-
+      Stable key for the designated subject within the list, for example "ofac:12345". Never a
+      name: names are matched, keys are joined.
+  - name: subject_type
+    type: string
+    required: true
+    enum: [VESSEL, PERSON, ENTITY, AIRCRAFT, UNKNOWN]
+  - name: subject_name
+    type: string
+    required: true
+    max_length: 400
+    description: Primary name as published.
+  - name: subject_aliases
+    type: array
+    items: string
+    required: false
+    nullable: true
+    description: Also-known-as names, including transliterations, as published.
+  - name: imo
+    type: integer
+    required: false
+    nullable: true
+    minimum: 1000000
+    maximum: 9999999
+    description: Present for most designated vessels; the strongest join key available.
+  - name: mmsi
+    type: integer
+    required: false
+    nullable: true
+    minimum: 1
+    maximum: 999999999
+  - name: call_sign
+    type: string
+    required: false
+    nullable: true
+    max_length: 16
+  - name: flag
+    type: string
+    required: false
+    nullable: true
+    max_length: 3
+  - name: country
+    type: string
+    required: false
+    nullable: true
+    max_length: 3
+  - name: date_of_birth
+    type: string
+    required: false
+    nullable: true
+    max_length: 32
+    pii: true
+    description: Only for PERSON subjects. PII; masked for junior personas (feature M11).
+  - name: linked_entities
+    type: array
+    items: string
+    required: false
+    nullable: true
+    description: Owner/operator/manager subject keys asserted by the same list entry.
+
+  # --- designation --------------------------------------------------------------------------
+  - name: programme
+    type: string
+    required: true
+    max_length: 120
+    description: Sanctions programme or regime, for example "RUSSIA-EO14024".
+  - name: measure
+    type: string
+    required: true
+    enum: [ASSET_FREEZE, TRAVEL_BAN, SECTORAL, PORT_BAN, VESSEL_BLOCKING, OTHER]
+  - name: legal_basis
+    type: string
+    required: false
+    nullable: true
+    max_length: 400
+  - name: remarks
+    type: string
+    required: false
+    nullable: true
+    max_length: 4000
+
+  # --- valid time: when the fact was true in the world --------------------------------------
+  - name: valid_from_ms
+    type: integer
+    required: true
+    unit: epoch_milliseconds
+    description: When the designation took effect according to the publisher.
+  - name: valid_to_ms
+    type: integer
+    required: true
+    unit: epoch_milliseconds
+    default: 253402214400000
+    description: >-
+      End of validity, exclusive. 253402214400000 is the open sentinel (9999-12-31T00:00:00Z)
+      meaning "still in force as far as this assertion knows".
+
+  # --- system time: when TIDELINE knew it ---------------------------------------------------
+  - name: system_from_ms
+    type: integer
+    required: true
+    unit: epoch_milliseconds
+    description: When this row became the current belief.
+  - name: system_to_ms
+    type: integer
+    required: true
+    unit: epoch_milliseconds
+    default: 253402214400000
+    description: >-
+      When this belief was superseded, exclusive; the open sentinel while it is current. A
+      restatement closes the old row and inserts a new one; nothing is ever updated in place
+      (architecture rule 2).
+  - name: restates_assertion_id
+    type: string
+    required: false
+    nullable: true
+    length: 32
+    description: The assertion this row corrects, when it is a restatement.
+  - name: restatement_reason
+    type: string
+    required: false
+    nullable: true
+    enum: [PUBLISHER_CORRECTION, DELISTING, AMENDMENT, INGEST_ERROR, LATE_PUBLICATION]
+
+  # --- provenance ---------------------------------------------------------------------------
+  - name: source
+    type: string
+    required: true
+    description: Registered source id, equal to list_id for real lists.
+  - name: source_fidelity
+    type: string
+    required: true
+    enum: [OFFICIAL_REGISTER, SYNTHETIC]
+  - name: licence
+    type: string
+    required: true
+  - name: raw_entry
+    type: object
+    required: false
+    nullable: true
+    description: The source list entry as parsed, kept immutably for dispute resolution.

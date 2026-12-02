@@ -108,16 +108,27 @@ src = ["src", "tests"]
 select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF", "ANN", "S", "PTH", "N", "D"]
 ignore = [
   "D100", "D104", "D107", "D203", "D213",
+  # __repr__/__len__/__str__ on small value types: the class docstring says what they are.
+  "D105",
   "ANN401",
   "S101",
   "B008",
   "RUF012",
+  # Domain exceptions are named for the domain concept (ProofFailure, PolicyRejection), not with
+  # a mandatory Error suffix; the base class is TidelineError and the hierarchy is documented.
+  "N818",
+  # PEP 695 type parameters are not used yet: the codebase targets readability for reviewers who
+  # are not Python specialists.
+  "UP047",
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D", "ANN", "S", "B"]
 "src/tideline/chaos/**" = ["S311"]
 "demo/**" = ["D", "ANN", "S"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tideline", "tests", "contracts", "scripts"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

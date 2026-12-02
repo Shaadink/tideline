@@ -1,0 +1,142 @@
+# TIDELINE contract: a tenant's monitored portfolio upload.
+#
+# This is the customer-facing ingress for feature M8: a bank, insurer or port uploads the vessels
+# or counterparties it wants screened and monitored. It is the one contract where rows belong to a
+# tenant rather than being a public fact, so every row carries tenant_id and is protected by
+# row-level security (architecture rule 7, feature T2).
+contract: tenant_portfolio
+version: 1
+status: active
+owner: tideline-api
+description: >-
+  One monitored subject in a tenant's portfolio, as supplied by the tenant via CSV upload or the
+  screening API.
+compatibility:
+  unknown_fields: reject
+  # A customer-facing ingress rejects unknown fields rather than ignoring them: silently dropping
+  # a column the customer believes is being screened would be worse than a 400.
+  frozen:
+    - portfolio_entry_id
+    - tenant_id
+    - subject_kind
+
+identity:
+  portfolio_entry_id:
+    algorithm: sha256-first-32-hex
+    separator: "|"
+    inputs:
+      - field: tenant_id
+      - field: portfolio_id
+      - field: subject_kind
+      - field: subject_ref
+    description: >-
+      Re-uploading the same row is idempotent. Two tenants monitoring the same vessel produce two
+      different ids, because the tenant is part of the key.
+
+fields:
+  - name: portfolio_entry_id
+    type: string
+    required: true
+    length: 32
+    pattern: "^[0-9a-f]{32}$"
+  - name: tenant_id
+    type: string
+    required: true
+    max_length: 64
+    pattern: "^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$"
+    description: Owning tenant. Enforced by RLS; never taken from the request body in the API.
+  - name: portfolio_id
+    type: string
+    required: true
+    max_length: 64
+    pattern: "^[a-z0-9][a-z0-9_-]{0,62}[a-z0-9]$"
+    description: Named portfolio within the tenant, for example "marine-hull-2026".
+
+  # --- what is being monitored --------------------------------------------------------------
+  - name: subject_kind
+    type: string
+    required: true
+    enum: [VESSEL_IMO, VESSEL_MMSI, VESSEL_NAME, COUNTERPARTY_NAME, OWNER_NAME]
+    description: >-
+      Which key the tenant supplied. VESSEL_IMO is the only exact key; the NAME kinds are matched
+      fuzzily and always produce a score, never a yes/no.
+  - name: subject_ref
+    type: string
+    required: true
+    max_length: 400
+    description: "The value itself: an IMO, an MMSI, or a name."
+  - name: display_name
+    type: string
+    required: false
+    nullable: true
+    max_length: 400
+    description: What the tenant calls this subject, shown in the workbench.
+  - name: client_reference
+    type: string
+    required: false
+    nullable: true
+    max_length: 120
+    description: The tenant's own policy, loan or berth reference. Opaque to TIDELINE.
+
+  # --- monitoring parameters ----------------------------------------------------------------
+  - name: monitoring_mode
+    type: string
+    required: true
+    enum: [SCREEN_ONCE, MONITOR_CONTINUOUS]
+    default: MONITOR_CONTINUOUS
+    description: >-
+      SCREEN_ONCE produces a point-in-time answer with the system time recorded.
+      MONITOR_CONTINUOUS additionally subscribes the tenant to alerts and webhooks.
+  - name: risk_appetite
+    type: string
+    required: false
+    nullable: true
+    enum: [CONSERVATIVE, STANDARD, PERMISSIVE]
+    default: STANDARD
+    description: Shifts alert thresholds for this entry only; never changes detector output.
+  - name: watch_zones
+    type: array
+    items: string
+    required: false
+    nullable: true
+    description: Zone ids the tenant cares about, for example ["corridor:kerch", "eez:RUS"].
+  - name: notify_webhook_ids
+    type: array
+    items: string
+    required: false
+    nullable: true
+    description: Webhook subscriptions to fan alerts out to. Must belong to the same tenant.
+
+  # --- lifecycle ----------------------------------------------------------------------------
+  - name: active
+    type: boolean
+    required: true
+    default: true
+    description: Soft deactivation; rows are never deleted, so history stays explainable.
+  - name: valid_from_ms
+    type: integer
+    required: true
+    unit: epoch_milliseconds
+    description: When the tenant started monitoring this subject.
+  - name: valid_to_ms
+    type: integer
+    required: true
+    unit: epoch_milliseconds
+    default: 253402214400000
+    description: Open sentinel while monitoring continues.
+  - name: uploaded_by
+    type: string
+    required: true
+    max_length: 160
+    pii: true
+    description: Subject claim of the user who uploaded the row. PII; masked for junior personas.
+  - name: uploaded_ts_ms
+    type: integer
+    required: true
+    unit: epoch_milliseconds
+  - name: upload_batch_id
+    type: string
+    required: false
+    nullable: true
+    length: 32
+    description: Groups the rows of one CSV upload so a bad batch can be reported as a whole.
