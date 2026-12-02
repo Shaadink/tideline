@@ -25,18 +25,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
       - run: uv python install ${{ env.PYTHON_VERSION }}
       - name: sync (dev extra only)
         run: uv sync --extra dev --extra api --extra otel
+      - name: paths to lint (the repo grows a module at a time)
+        id: paths
+        run: |
+          paths="src tests"
+          for extra in demo scripts contracts databricks; do
+            [ -d "$extra" ] && paths="$paths $extra"
+          done
+          echo "paths=$paths" >> "$GITHUB_OUTPUT"
+          echo "linting: $paths"
       - name: ruff check
-        run: uv run ruff check src tests demo
+        run: uv run ruff check ${{ steps.paths.outputs.paths }}
       - name: ruff format check
-        run: uv run ruff format --check src tests demo
+        run: uv run ruff format --check ${{ steps.paths.outputs.paths }}
       - name: mypy
         run: uv run mypy
 
@@ -45,8 +54,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
@@ -62,8 +71,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
@@ -82,7 +91,7 @@ jobs:
         run: uv run python scripts/coverage_gate.py --xml coverage.xml
       - name: upload test artefacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: |
@@ -95,8 +104,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
@@ -106,7 +115,7 @@ jobs:
         run: uv run pytest tests/chaos -q
       - name: publish receipts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: proof-receipts
           path: data/proof/**
@@ -120,15 +129,20 @@ jobs:
     if: github.event_name == 'pull_request'
     continue-on-error: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
       - run: uv python install ${{ env.PYTHON_VERSION }}
       - run: uv sync --extra dev
       - name: mutmut on src/tideline/detect (gate >= 70% killed)
-        run: uv run python scripts/mutation_gate.py --paths src/tideline/detect --min-score 70
+        run: |
+          if [ ! -d src/tideline/detect ]; then
+            echo "no detectors yet; nothing to mutate"
+            exit 0
+          fi
+          uv run python scripts/mutation_gate.py --paths src/tideline/detect --min-score 70
 
   security:
     name: secrets + sast + vulns
@@ -138,11 +152,11 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: gitleaks (blocking)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
@@ -155,7 +169,7 @@ jobs:
             p/secrets
             p/owasp-top-ten
       - name: trivy filesystem scan (HIGH/CRITICAL blocking)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scanners: vuln,secret,misconfig
@@ -172,9 +186,11 @@ jobs:
     name: terraform + bundle validation
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Runs for real from the module that adds the Terraform root modules onwards.
+    if: hashFiles('infra/terraform/envs/**/*.tf') != ''
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.10.3"
       - name: terraform fmt
@@ -198,12 +214,15 @@ jobs:
     name: web build + typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Runs for real from the module that adds the workbench onwards.
+    if: hashFiles('web/*/package.json') != ''
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: workbench
+        if: hashFiles('web/workbench/package.json') != ''
         working-directory: web/workbench
         run: |
           npm install --no-audit --no-fund
@@ -211,6 +230,7 @@ jobs:
           npm run lint
           npm run build
       - name: control tower
+        if: hashFiles('web/control-tower/package.json') != ''
         working-directory: web/control-tower
         run: |
           npm install --no-audit --no-fund
@@ -222,8 +242,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           version: ${{ env.UV_VERSION }}
       - run: uv python install ${{ env.PYTHON_VERSION }}

@@ -1,0 +1,224 @@
+{
+  "dataset": "tideline-bundled-zones",
+  "version": 1,
+  "bundled_subset": true,
+  "note": "Operational zone presets, hand-drawn as coarse polygons from public maritime geography. These are NOT legal maritime boundaries: an EEZ-labelled polygon here is an approximation for routing and risk context, never for a jurisdictional claim. The authoritative sets (Marine Regions EEZ, IHO sea areas, Natural Earth) are loaded by reference.zones_h3.load_geojson() when present. Each zone's dark_gap_hours is the AIS silence a vessel may show inside it before the dark-gap detector fires: short in risk corridors, long where silence is routine.",
+  "sources": {
+    "natural_earth": "Natural Earth physical vectors (public domain)",
+    "marine_regions": "Marine Regions / VLIZ maritime boundaries (CC BY 4.0)"
+  },
+  "zones": [
+    {
+      "zone_id": "black-sea",
+      "name": "Black Sea",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "note": "Sustained sanctions-evasion and identity-change activity; AIS silence here is material.",
+      "ring": [[41.0, 27.9], [41.0, 41.8], [47.3, 41.8], [47.3, 27.9]]
+    },
+    {
+      "zone_id": "kerch-strait",
+      "name": "Kerch Strait",
+      "kind": "CHOKEPOINT",
+      "dark_gap_hours": 2.0,
+      "ring": [[44.9, 36.2], [44.9, 36.9], [45.6, 36.9], [45.6, 36.2]]
+    },
+    {
+      "zone_id": "sea-of-azov",
+      "name": "Sea of Azov",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "ring": [[45.3, 34.8], [45.3, 39.4], [47.3, 39.4], [47.3, 34.8]]
+    },
+    {
+      "zone_id": "gulf-of-finland",
+      "name": "Gulf of Finland",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "note": "The loading approach to Primorsk and Ust-Luga, and a dense AIS coverage area, so a gap here is unlikely to be a reception artefact.",
+      "ring": [[59.3, 22.0], [59.3, 30.4], [60.7, 30.4], [60.7, 22.0]]
+    },
+    {
+      "zone_id": "danish-straits",
+      "name": "Danish Straits",
+      "kind": "CHOKEPOINT",
+      "dark_gap_hours": 2.0,
+      "ring": [[54.5, 9.6], [54.5, 13.2], [58.1, 13.2], [58.1, 9.6]]
+    },
+    {
+      "zone_id": "baltic-proper",
+      "name": "Baltic Proper",
+      "kind": "SEA_AREA",
+      "dark_gap_hours": 4.0,
+      "ring": [[54.0, 12.0], [54.0, 23.0], [59.5, 23.0], [59.5, 12.0]]
+    },
+    {
+      "zone_id": "english-channel",
+      "name": "English Channel and Dover Strait",
+      "kind": "CHOKEPOINT",
+      "dark_gap_hours": 2.0,
+      "ring": [[49.5, -5.5], [49.5, 2.2], [51.3, 2.2], [51.3, -5.5]]
+    },
+    {
+      "zone_id": "strait-of-gibraltar",
+      "name": "Strait of Gibraltar",
+      "kind": "CHOKEPOINT",
+      "dark_gap_hours": 2.0,
+      "ring": [[35.6, -6.2], [35.6, -5.0], [36.4, -5.0], [36.4, -6.2]]
+    },
+    {
+      "zone_id": "laconian-gulf-corridor",
+      "name": "Laconian Gulf STS corridor",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "note": "A recognised ship-to-ship transfer area off the southern Peloponnese.",
+      "ring": [[36.1, 22.3], [36.1, 23.6], [37.0, 23.6], [37.0, 22.3]]
+    },
+    {
+      "zone_id": "sicily-channel",
+      "name": "Sicily Channel and Malta approaches",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "ring": [[34.6, 12.0], [34.6, 16.2], [36.6, 16.2], [36.6, 12.0]]
+    },
+    {
+      "zone_id": "eastern-mediterranean",
+      "name": "Eastern Mediterranean",
+      "kind": "SEA_AREA",
+      "dark_gap_hours": 4.0,
+      "ring": [[31.0, 25.0], [31.0, 36.2], [36.9, 36.2], [36.9, 25.0]]
+    },
+    {
+      "zone_id": "suez-canal",
+      "name": "Suez Canal and approaches",
+      "kind": "CHOKEPOINT",
+      "dark_gap_hours": 2.0,
+      "ring": [[29.6, 32.2], [29.6, 32.8], [31.5, 32.8], [31.5, 32.2]]
+    },
+    {
+      "zone_id": "bab-el-mandeb",
+      "name": "Bab el-Mandeb",
+      "kind": "CHOKEPOINT",
+      "dark_gap_hours": 2.0,
+      "ring": [[11.9, 42.3], [11.9, 44.2], [13.4, 44.2], [13.4, 42.3]]
+    },
+    {
+      "zone_id": "red-sea",
+      "name": "Red Sea",
+      "kind": "SEA_AREA",
+      "dark_gap_hours": 4.0,
+      "ring": [[13.0, 33.0], [13.0, 43.5], [27.9, 43.5], [27.9, 33.0]]
+    },
+    {
+      "zone_id": "strait-of-hormuz",
+      "name": "Strait of Hormuz",
+      "kind": "CHOKEPOINT",
+      "dark_gap_hours": 2.0,
+      "ring": [[25.6, 55.6], [25.6, 57.2], [27.1, 57.2], [27.1, 55.6]]
+    },
+    {
+      "zone_id": "persian-gulf",
+      "name": "Persian Gulf",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "note": "Loading approaches to Kharg Island, Basra, Mina al-Ahmadi and Ras Tanura.",
+      "ring": [[24.0, 48.0], [24.0, 56.5], [30.5, 56.5], [30.5, 48.0]]
+    },
+    {
+      "zone_id": "gulf-of-oman",
+      "name": "Gulf of Oman",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "note": "Dense STS and bunkering activity off Fujairah and Khor Fakkan.",
+      "ring": [[22.5, 56.3], [22.5, 61.5], [26.6, 61.5], [26.6, 56.3]]
+    },
+    {
+      "zone_id": "malacca-strait",
+      "name": "Strait of Malacca",
+      "kind": "CHOKEPOINT",
+      "dark_gap_hours": 2.0,
+      "ring": [[0.9, 98.0], [0.9, 103.2], [6.2, 103.2], [6.2, 98.0]]
+    },
+    {
+      "zone_id": "singapore-strait",
+      "name": "Singapore Strait",
+      "kind": "CHOKEPOINT",
+      "dark_gap_hours": 2.0,
+      "ring": [[0.9, 103.2], [0.9, 104.6], [1.5, 104.6], [1.5, 103.2]]
+    },
+    {
+      "zone_id": "riau-nipah-corridor",
+      "name": "Riau and Nipah STS corridor",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "ring": [[0.3, 103.0], [0.3, 104.6], [1.5, 104.6], [1.5, 103.0]]
+    },
+    {
+      "zone_id": "south-china-sea",
+      "name": "South China Sea",
+      "kind": "SEA_AREA",
+      "dark_gap_hours": 4.0,
+      "ring": [[2.0, 105.0], [2.0, 121.0], [23.5, 121.0], [23.5, 105.0]]
+    },
+    {
+      "zone_id": "east-china-sea-corridor",
+      "name": "East China Sea transfer corridor",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "note": "The area named in UN Panel of Experts reporting on prohibited ship-to-ship transfers.",
+      "ring": [[29.0, 121.0], [29.0, 127.5], [33.5, 127.5], [33.5, 121.0]]
+    },
+    {
+      "zone_id": "yellow-sea-approach",
+      "name": "Yellow Sea and Nampo approach",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "ring": [[36.5, 123.0], [36.5, 126.5], [39.5, 126.5], [39.5, 123.0]]
+    },
+    {
+      "zone_id": "sea-of-japan-east",
+      "name": "Sea of Japan eastern approach",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "ring": [[37.5, 128.0], [37.5, 133.5], [42.5, 133.5], [42.5, 128.0]]
+    },
+    {
+      "zone_id": "caribbean-venezuela-approach",
+      "name": "Venezuelan Caribbean approach",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "ring": [[9.5, -71.0], [9.5, -62.0], [13.0, -62.0], [13.0, -71.0]]
+    },
+    {
+      "zone_id": "gulf-of-guinea",
+      "name": "Gulf of Guinea",
+      "kind": "RISK_CORRIDOR",
+      "dark_gap_hours": 2.0,
+      "note": "Piracy and product-theft area; loitering and dark periods are both operationally meaningful.",
+      "ring": [[-2.0, -2.0], [-2.0, 9.0], [6.5, 9.0], [6.5, -2.0]]
+    },
+    {
+      "zone_id": "barents-sea",
+      "name": "Barents Sea",
+      "kind": "SEA_AREA",
+      "dark_gap_hours": 6.0,
+      "note": "Terrestrial AIS coverage is sparse here, so a long gap is usually reception, not behaviour.",
+      "ring": [[69.0, 15.0], [69.0, 55.0], [78.0, 55.0], [78.0, 15.0]]
+    },
+    {
+      "zone_id": "north-sea",
+      "name": "North Sea",
+      "kind": "SEA_AREA",
+      "dark_gap_hours": 4.0,
+      "ring": [[51.0, -4.0], [51.0, 9.0], [61.0, 9.0], [61.0, -4.0]]
+    },
+    {
+      "zone_id": "bering-dateline-corridor",
+      "name": "Bering Sea dateline corridor",
+      "kind": "SEA_AREA",
+      "dark_gap_hours": 6.0,
+      "note": "Deliberately spans 180 degrees longitude. Any zone library that cannot hold this one is wrong, so it stays in the bundled set as a live check on the antimeridian path.",
+      "ring": [[52.0, 170.0], [52.0, -170.0], [62.0, -170.0], [62.0, 170.0]]
+    }
+  ]
+}

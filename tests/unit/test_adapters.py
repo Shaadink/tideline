@@ -10,11 +10,13 @@ AIS second-of-minute masquerading as a timestamp, tenths encoding, and fixed-poi
 from __future__ import annotations
 
 import io
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from tideline.common.timeutil import iso
+from tideline.common.licences import SourceFidelity
+from tideline.common.timeutil import FixedClock, from_epoch_ms, iso
 from tideline.ingest.adapters import (
     ADAPTER_CLASSES,
     AishubAdapter,
@@ -31,6 +33,7 @@ from tideline.ingest.adapters.aishub import decode_coordinate, parse_aishub_time
 from tideline.ingest.adapters.aisstream import parse_aisstream_time
 from tideline.ingest.adapters.dma import parse_dma_timestamp
 from tideline.ingest.adapters.marinecadastre import parse_imo, parse_marinecadastre_timestamp
+from tideline.ingest.adapters.synthetic import ChaosAdapter, DemoAdapter
 from tideline.ingest.dispositions import Disposition
 from tideline.ingest.validate import IngestBoundary
 
@@ -610,3 +613,151 @@ class TestThroughTheBoundary:
             outcome = boundary.offer(adapter.deliver(payload, received_ts_ms=event_ts + 60_000))
             assert outcome.envelope is not None
             assert outcome.envelope.licence == adapter.registration.licence_id
+
+
+# ------------------------------------------------------- generated feeds: chaos and demo ----
+
+CANONICAL_PAYLOAD = {
+    "mmsi": 219000001,
+    "event_ts_ms": 1_796_169_600_000,
+    "lat": 55.6761,
+    "lon": 12.5683,
+    "sog": 11.4,
+    "cog": 183.2,
+    "heading": 183,
+    "rot": 0,
+    "nav_status": 0,
+    "imo": 9123453,
+    "call_sign": "OZSV",
+    "vessel_name": "NORDIC DAWN",
+    "ship_type": 80,
+    "flag": "DK",
+    "draught": 12.5,
+    "destination": "ROTTERDAM",
+    "eta_ts_ms": 1_796_220_000_000,
+    "message_type": 1,
+}
+
+
+class TestSynthetic:
+    """The chaos and demo feeds (module 6).
+
+    These are the only adapters whose payloads are already canonical, so the risk is the opposite
+    of the other six: not mis-parsing a foreign format, but quietly helping. A generated payload
+    must reach the boundary exactly as the generator wrote it, broken fields included.
+    """
+
+    def test_both_generated_feeds_declare_synthetic_fidelity(self) -> None:
+        # Architecture rule 9: generated data is labelled at its source, not at the UI.
+        for adapter in (ChaosAdapter(), DemoAdapter()):
+            assert adapter.registration.fidelity is SourceFidelity.SYNTHETIC
+            assert adapter.registration.licence_id == "tideline-synthetic"
+
+    def test_they_are_deliberately_absent_from_the_source_registry(self) -> None:
+        # A generated feed must not be selectable as a production data source, so it stays out of
+        # ADAPTER_CLASSES; the chaos runner wires its extractor explicitly instead.
+        assert "chaos" not in ADAPTER_CLASSES
+        assert "demo" not in ADAPTER_CLASSES
+        assert ChaosAdapter.source == "chaos"
+        assert DemoAdapter.source == "demo"
+
+    def test_extraction_is_literal(self) -> None:
+        fields = ChaosAdapter().extract(CANONICAL_PAYLOAD)
+        assert fields.mmsi == 219000001
+        assert fields.event_ts_ms == 1_796_169_600_000
+        assert fields.lat == 55.6761
+        assert fields.lon == 12.5683
+        assert fields.sog == 11.4
+        assert fields.cog == 183.2
+        assert fields.heading == 183
+        assert fields.nav_status == 0
+        assert fields.imo == 9123453
+        assert fields.vessel_name == "NORDIC DAWN"
+        assert fields.draught == 12.5
+        assert fields.destination == "ROTTERDAM"
+        assert fields.message_type == 1
+
+    def test_absent_optional_fields_stay_absent(self) -> None:
+        fields = ChaosAdapter().extract({"mmsi": 219000001, "event_ts_ms": 1_796_169_600_000})
+        assert fields.lat is None
+        assert fields.sog is None
+        assert fields.imo is None
+        assert fields.message_type is None
+
+    def test_a_payload_with_no_mmsi_raises_rather_than_defaulting(self) -> None:
+        # The boundary turns this into a parse quarantine with a cause. Defaulting the MMSI here
+        # would destroy the evidence that a message was damaged.
+        with pytest.raises(KeyError):
+            ChaosAdapter().extract({"event_ts_ms": 1_796_169_600_000})
+        with pytest.raises(KeyError):
+            ChaosAdapter().extract({"mmsi": 219000001})
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [("mmsi", "two-one-nine"), ("lat", 91.0), ("sog", 500.0), ("event_ts_ms", -1)],
+    )
+    def test_a_broken_field_is_passed_through_unrepaired(self, field: str, value: object) -> None:
+        payload = {**CANONICAL_PAYLOAD, field: value}
+        fields = ChaosAdapter().extract(payload)
+        assert getattr(fields, field) == value
+
+    def test_received_time_is_the_event_time(self) -> None:
+        # Reading the wall clock would make every generated run non-reproducible and would mark a
+        # whole replayed scenario DEFERRED.
+        adapter = ChaosAdapter()
+        assert adapter.received_ts_ms(1_796_169_600_000) == 1_796_169_600_000
+        assert ChaosAdapter.historical is True
+        assert ChaosAdapter.live is False
+
+    def test_received_time_falls_back_to_the_clock_without_an_event_time(self) -> None:
+        adapter = ChaosAdapter(clock=FixedClock(from_epoch_ms(1_700_000_000_000)))
+        assert adapter.received_ts_ms() == 1_700_000_000_000
+
+    def test_fetch_numbers_deliveries_in_order_and_alters_nothing(self) -> None:
+        second = {**CANONICAL_PAYLOAD, "event_ts_ms": 1_796_169_660_000}
+        deliveries = list(ChaosAdapter().fetch(iter([CANONICAL_PAYLOAD, second])))
+        assert [delivery.sequence for delivery in deliveries] == [0, 1]
+        assert [delivery.received_ts_ms for delivery in deliveries] == [
+            1_796_169_600_000,
+            1_796_169_660_000,
+        ]
+        assert deliveries[0].source == "chaos"
+        assert deliveries[0].payload == CANONICAL_PAYLOAD
+
+    def test_a_payload_with_no_event_time_still_yields_a_delivery(self) -> None:
+        clock = FixedClock(from_epoch_ms(1_700_000_000_000))
+        payload = {key: value for key, value in CANONICAL_PAYLOAD.items() if key != "event_ts_ms"}
+        delivery = next(iter(ChaosAdapter(clock=clock).fetch(iter([payload]))))
+        assert delivery.received_ts_ms == 1_700_000_000_000
+        assert "event_ts_ms" not in delivery.payload
+
+    def test_a_generated_payload_is_accepted_by_the_real_boundary(self) -> None:
+        adapter = ChaosAdapter()
+        boundary = IngestBoundary(extractors={"chaos": adapter})
+        outcome = boundary.offer(next(iter(adapter.fetch(iter([CANONICAL_PAYLOAD])))))
+        assert outcome.disposition is Disposition.ACCEPTED, outcome.record.failures
+        assert outcome.envelope is not None
+        assert outcome.envelope.source == "chaos"
+        assert outcome.envelope.source_fidelity == str(SourceFidelity.SYNTHETIC)
+        boundary.counter.assert_conserved(context="chaos")
+
+    def test_a_damaged_generated_payload_is_quarantined_with_a_cause(self) -> None:
+        adapter = ChaosAdapter()
+        boundary = IngestBoundary(extractors={"chaos": adapter})
+        broken = {**CANONICAL_PAYLOAD, "lat": 91.0}
+        outcome = boundary.offer(next(iter(adapter.fetch(iter([broken])))))
+        assert outcome.disposition is Disposition.QUARANTINED
+        assert outcome.record.failures
+        boundary.counter.assert_conserved(context="chaos")
+
+    def test_a_delivery_from_an_unregistered_feed_is_rejected_on_policy(self) -> None:
+        # s05 mis-routes deliveries to a feed nobody registered. No extractor exists for it, and
+        # the boundary must answer POLICY_REJECTED rather than raise.
+        adapter = ChaosAdapter()
+        boundary = IngestBoundary(extractors={"chaos": adapter})
+        delivery = replace(
+            next(iter(adapter.fetch(iter([CANONICAL_PAYLOAD])))), source="rogue-feed"
+        )
+        outcome = boundary.offer(delivery)
+        assert outcome.disposition is Disposition.POLICY_REJECTED
+        boundary.counter.assert_conserved(context="rogue")

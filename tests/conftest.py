@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from tideline.common.config import reset_settings
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # A fixed reference instant used across the suite: 2026-12-02T00:00:00Z.
@@ -46,6 +48,11 @@ def _hermetic_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[N
 
     Every ``TIDELINE_*`` variable from the ambient environment is removed, then a minimal,
     fully deterministic set is injected pointing at a per-test temporary directory.
+
+    The settings cache is cleared on the way in and on the way out. Without that, the first test
+    to read settings would pin its own temporary directory for the whole session, and a later test
+    that writes where settings say would quietly write into another test's directory - or, worse,
+    into the real one.
     """
     for key in list(os.environ):
         if key.startswith("TIDELINE_"):
@@ -54,6 +61,7 @@ def _hermetic_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[N
     monkeypatch.setenv("TIDELINE_ENV", "test")
     monkeypatch.setenv("TIDELINE_SEED", str(SEED))
     monkeypatch.setenv("TIDELINE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("TIDELINE_DUCKDB_PATH", str(tmp_path / "data" / "oracle" / "test.duckdb"))
     monkeypatch.setenv("TIDELINE_LOG_JSON", "false")
     monkeypatch.setenv("TIDELINE_LOG_LEVEL", "WARNING")
     monkeypatch.setenv("TIDELINE_OTEL_ENABLED", "false")
@@ -61,4 +69,6 @@ def _hermetic_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[N
     monkeypatch.setenv("TIDELINE_TRIGGER_SECONDS", "30")
     monkeypatch.setenv("TIDELINE_HOT_LANE_MINUTES", "14")
     monkeypatch.setenv("TIDELINE_TENANT_PSEUDONYM_SALT", "test-salt")
+    reset_settings()
     yield
+    reset_settings()

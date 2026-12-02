@@ -25,7 +25,7 @@ keys.txt
 *.decrypted.yaml
 
 # data & artefacts (regenerated)
-data/
+/data/
 .tideline/
 *.duckdb
 *.duckdb.wal

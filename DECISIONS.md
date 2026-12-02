@@ -280,3 +280,92 @@ A confirmed finding does not block eviction: it is already published, and holdin
 that adds nothing the sink does not have. The first version of this rule also blocked on any open
 finding, which made eviction unreachable - every active hull has an armed timer and every dark one
 has an open finding - so the horizon would never have fired at all.
+
+**D-039 - The truth ledger is an append-only hash chain, and the oracle may read nothing else.**
+Architecture rule 6 says the oracle is independent; a comment saying so would not survive a tired
+afternoon. So the ledger records every fact the simulated world contained and every delivery the
+pipeline was handed, chained so that editing it is detectable, and `assert_truth_only` strips
+comments from each expectation query and refuses it if it so much as mentions an `observed_*`
+table. The check is crude on purpose: a cleverer one could be argued with.
+
+**D-040 - A scenario declares what it expects, and the generator refuses a scenario that cannot
+support the claim.** Two refusals matter. A track whose dark-gap threshold changes partway (it
+drifts out of the Danish Straits corridor, say) is rejected, because the finding would depend on
+which zone the writer had in mind. And the oracle refuses to judge a run outside the range where
+its model of the dedup ring, the rate cap and MMSI probation is exact, rather than approximating
+and reporting a mismatch that is its own fault. A scenario that cannot be judged exactly is a
+scenario that proves nothing, and saying so loudly is better than a green tick.
+
+**D-041 - A dark window is identified by where it starts, never by where it ends.** `alert_id` for
+a gap is derived from `DARK_GAP:{window_start_ms}`, because the end moves: a provisional finding is
+opened at the threshold, confirmed one allowed-lateness later, and may then be revised, closed or
+withdrawn. Keying on the end would mint a new identity at every one of those steps, and pillar 2
+would be false by construction.
+
+**D-042 - A confirmed silence event carries its window start in context rather than implying it.**
+This was a real bug, caught by s04 reporting four live findings for two gaps. A SILENCE_CONFIRMED
+event is stamped at `start + threshold + L` while carrying `gap_ms = threshold`, so reconstructing
+the start by subtraction lands one allowed-lateness too late and publishes a second window for the
+same gap. The publisher now reads `context["last_position_ts_ms"]` first and subtracts only as a
+fallback.
+
+**D-043 - Late data corrects Gold by withdrawing findings, not only by shortening them.** A
+position from the *middle* of a published dark window splits it in two; each half is republished
+only if it still clears the threshold on its own. A 150-minute hole backfilled at its midpoint
+becomes two 75-minute halves, neither of which is a two-hour gap, so the finding is withdrawn
+rather than trimmed. The processor cannot do this, because by the time the backfill arrives it has
+dropped the hull's state; the publisher owns it, which is why `correct_for_late_rows` exists.
+
+**D-044 - Out-of-range speed and course are not quarantine causes.** The oracle and the pipeline
+disagreed on a payload with `sog = 500`, and the pipeline was right: AIS encodes "speed not
+available" as 1023 tenths and "course not available" as 3600, so the envelope normalises anything
+at or above the sentinel to null. Quarantine is for MMSI, event time, the latitude/longitude
+pairing and range, IMO, navigational status and message type. The oracle's validity model was
+corrected, not the pipeline. This is the failure mode an oracle exists to find, and the only
+honest resolution is to work out which side is wrong each time rather than to assume.
+
+**D-045 - Both halves of an ID collision are kept.** `produces_fact` is true for ACCEPTED,
+DEFERRED and ID_COLLISION, so two payloads that hash to one `event_id` with different content both
+land in Bronze. The disagreement is the evidence; keeping one and dropping the other would destroy
+the only record that a source contradicted itself. The runner therefore indexes lane assignments
+by object identity, since two envelopes in one batch can share an `event_id` and be routed
+differently.
+
+**D-046 - A chaos run's receipts are hash-chained and labelled.** A green test run is a claim that
+dies with the process. Each run writes a receipt carrying the scenario and its seed, the ledger
+digest, each stage's fingerprint, every pillar and sub-check, and the rule constants in force -
+chained, so a receipt cannot be quietly improved afterwards, and carrying `[LOCAL]` and
+`SYNTHETIC`, so a number lifted into a slide cannot lose its provenance.
+
+**D-047 - The generated feeds are deliberately absent from the adapter registry.** `ChaosAdapter`
+and `DemoAdapter` have licence entries and go through the ordinary adapter contract, but they are
+not in `ADAPTER_CLASSES`, so a synthetic feed can never be selected as a production data source by
+configuration alone. The chaos runner wires its extractor explicitly.
+
+**D-048 - CI jobs for modules that do not exist yet skip themselves on the absence of their
+subject, not on a flag.** The first real run on GitHub failed five jobs, three of them only
+because `demo/`, `web/` and `infra/terraform/envs/` arrive on later days. Each of those jobs now
+runs when `hashFiles` finds its subject, so it turns itself on the moment the module lands and no
+one has to remember to re-enable it. Jobs that failed for real reasons were fixed, not skipped.
+
+**D-049 - Reference datasets live in a real package, and `.gitignore` is anchored.** The first CI
+run died on `No module named 'tideline.reference.data'`. The cause was a one-line `.gitignore`
+entry, `data/`, which matched `src/tideline/reference/data/` as well as the runtime directory it
+was written for: the bundled port and zone datasets were never committed and never shipped in the
+wheel. The rule is now `/data/`, the directory is a package so `importlib.resources` can find it
+in a wheel, and `tests/unit/test_repo_structure.py::TestShippedData` fails if anything the package
+reads at runtime is ignored again.
+
+**D-050 - The settings cache is cleared around every test.** `get_settings` is LRU-cached, and the
+hermetic fixture set `TIDELINE_DATA_DIR` per test without clearing it, so the first test to read
+settings pinned its own temporary directory for the whole session. Any later test that wrote where
+settings pointed would have written into another test's directory - or, with a different ordering,
+into the developer's real one.
+
+**D-051 - Owner decisions, 3 Dec (recorded because they shape days 4-12).** The repository stays
+private for now. Azure and Databricks are to be built in full - Terraform, Asset Bundles, kill
+switch, workflows - but nothing is to be applied against the owner's account until they are back
+to run it; no paid resource is created unattended. If the 66 features land before the 12 days are
+up, the remaining time goes on deepening the proof (scenarios s06-s11, mutation score, property
+tests, game-day runbooks) rather than on new surface.
+

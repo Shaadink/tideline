@@ -7,6 +7,10 @@ directory or an untracked profile should fail here rather than on day 8.
 
 from __future__ import annotations
 
+import json
+import re
+import subprocess
+from importlib import resources
 from pathlib import Path
 
 import pytest
@@ -203,6 +207,21 @@ class TestTodo:
                 offenders.append(head)
         assert offenders == [], f"ticked features with no named tests: {offenders}"
 
+    def test_every_test_file_a_ticked_feature_names_exists(self, repo_root: Path) -> None:
+        """Naming a test file that does not exist is a tick with nothing behind it."""
+        missing: list[str] = []
+        for block in self._todo(repo_root).split("- ["):
+            if not block.startswith("x]") or "**" not in block.split("\n")[0]:
+                continue
+            feature = block.split("**")[1]
+            for quoted in re.findall(r"`([^`]+)`", block):
+                if not quoted.startswith("tests/"):
+                    continue
+                path = quoted.split("::")[0]
+                if not (repo_root / path).is_file():
+                    missing.append(f"{feature} -> {path}")
+        assert missing == [], f"ticked features naming absent test files: {missing}"
+
 
 def test_pyproject_enforces_strict_typing_on_core_packages(repo_root: Path) -> None:
     text = (repo_root / "pyproject.toml").read_text(encoding="utf-8")
@@ -221,3 +240,56 @@ def test_pre_commit_blocks_secrets_and_checks_contracts(repo_root: Path) -> None
     assert "detect-private-key" in hook_ids
     assert "contract-compat" in hook_ids
     assert "no-target-without-label" in hook_ids
+
+
+class TestShippedData:
+    """Files the package reads at runtime must survive packaging.
+
+    This class exists because they once did not. A root-relative ``data/`` line in ``.gitignore``
+    matched ``src/tideline/reference/data/`` as well, so the bundled port and zone datasets were
+    never committed and never made it into the wheel. Everything passed on the machine that
+    generated them and nothing worked anywhere else.
+    """
+
+    DATA_PACKAGES = ("tideline.reference.data",)
+    DATA_FILES = (
+        "src/tideline/reference/data/ports.json",
+        "src/tideline/reference/data/zones.json",
+        "src/tideline/oracle/sql/expect_dispositions.sql",
+        "src/tideline/chaos/scenarios/s01.yaml",
+    )
+
+    def test_every_data_directory_is_a_package(self, repo_root: Path) -> None:
+        # importlib.resources needs a package, not a bare directory, to find a file in a wheel.
+        for package in self.DATA_PACKAGES:
+            directory = repo_root / "src" / Path(*package.split("."))
+            assert (directory / "__init__.py").is_file(), f"{package} is not a package"
+
+    def test_bundled_data_loads_through_importlib_resources(self) -> None:
+        text = resources.files("tideline.reference.data").joinpath("ports.json").read_text("utf-8")
+        assert json.loads(text)
+
+    def test_no_file_the_package_reads_is_git_ignored(self, repo_root: Path) -> None:
+        ignored = subprocess.run(
+            ["git", "check-ignore", "--", *self.DATA_FILES],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert ignored.stdout == "", f"git ignores files the package needs:\n{ignored.stdout}"
+
+    def test_nothing_under_src_is_ignored_except_caches(self, repo_root: Path) -> None:
+        listed = subprocess.run(
+            ["git", "status", "--porcelain", "--ignored", "--", "src", "tests"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        offenders = [
+            line[3:]
+            for line in listed.stdout.splitlines()
+            if line.startswith("!!") and "__pycache__" not in line
+        ]
+        assert offenders == [], f"ignored source files: {offenders}"

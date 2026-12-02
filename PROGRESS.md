@@ -167,3 +167,64 @@ and passes.
 1-5.
 
 **Blockers:** none.
+
+## Day 1 (2 Dec 2026, continued) - module 6: chaos engine, truth ledger, oracle, three pillars
+
+The correctness apparatus the rest of the platform is judged by. **All five chaos scenarios pass
+all three pillars** through the real CLI: `5/5 scenarios pass all three pillars [LOCAL]`.
+
+- `chaos/truth_ledger.py`: an append-only, hash-chained record of every fact the simulated world
+  contained and every delivery the pipeline was given, including the ones deliberately withheld.
+  It detects its own editing and refuses a self-contradictory scenario. This is the only input the
+  oracle is allowed to read (D-039).
+- `chaos/generator.py`: scripted, dead-reckoned tracks from YAML. A `DARK_GAP` segment emits no
+  facts, because the transmitter is off; a `PROVIDER_OUTAGE` emits them and withholds delivery, so
+  the ledger holds facts the pipeline never saw. The generator refuses a scenario whose track
+  leaves the zone whose threshold it declares (D-040).
+- `chaos/faults.py`: deterministic duplicates, reordering, lateness, drops, corruption, identity
+  collisions, unregistered feeds and outages with optional backfill, each seeded from the scenario
+  and the run seed so a failure is reproducible from its id. Warm-up deliveries are never faulted,
+  since a hull still on MMSI probation could never be detected at all.
+- `chaos/scenarios/s01..s05.yaml`: clean baseline, duplicate storm, late and out-of-order, dark
+  gaps with a coverage hole and a retraction, malformed and colliding payloads. Each declares what
+  it proves, and the chaos suite checks each one actually produced those conditions.
+- `streaming/jobs.py`: the Gold publisher. Silence events become versioned effects keyed on the
+  window start (D-041), and a late row from inside a published window splits it, withdrawing the
+  finding when neither half clears the threshold (D-043).
+- `oracle/batch_oracle.py` + `oracle/sql/`: an independent DuckDB recomputation from the ledger
+  alone, every statement in a parameterised `.sql` file, with a machine-enforced refusal of any
+  expectation query that mentions pipeline output.
+- `oracle/pillars.py`: 0 unaccounted events, 0 duplicate business effects, parity with the oracle -
+  each with named sub-checks, including a second independent run that must agree fingerprint for
+  fingerprint across truth, dispositions, Bronze, Silver, events, effects and corrections.
+- `oracle/receipts.py` + `cli.py`: hash-chained proof receipts carrying `[LOCAL]` and `SYNTHETIC`,
+  and the `chaos`, `proof`, `oracle` and `scenarios` commands the Makefile already promised.
+
+Two real defects found by the oracle, both recorded: a confirmed silence event is stamped at
+`start + threshold + L` while carrying a gap of one threshold, so reconstructing the window start
+by subtraction published a phantom window for every gap (D-042); and the oracle treated a 500-knot
+speed as a quarantine when AIS encodes "no speed fix" out of band and the envelope normalises it to
+null - the pipeline was right and the oracle was wrong (D-044).
+
+**First CI run on GitHub, and what it found.** Pushing the repository ran the workflows for the
+first time. One failure was a genuine, serious packaging bug: `.gitignore` said `data/`, which
+matched `src/tideline/reference/data/` as well as the runtime directory, so the bundled port and
+zone datasets had never been committed and never shipped in the wheel - everything worked on this
+machine and nothing worked anywhere else (D-049). Fixed, with a regression test that fails if any
+file the package reads at runtime is ignored again. A stale settings cache in the test fixtures was
+fixed at the same time (D-050). The jobs for `demo/`, `web/` and `infra/terraform/` now wait for
+their modules to exist (D-048), and the action versions were brought up to date.
+
+**Tests:** new `tests/unit/{test_truth_ledger,test_faults,test_generator,test_jobs,test_batch_oracle,
+test_pillars,test_receipts,test_cli}.py`, `tests/unit/test_adapters.py::TestSynthetic`,
+`tests/unit/test_repo_structure.py::TestShippedData` and `tests/chaos/test_scenarios.py`.
+**K1 and K2 ticked.** K3 stays unticked: scenarios 1-5 are green, scenario 6 (cross-tenant
+leakage) needs the tenancy module.
+
+**Timing (measured, [LOCAL]):** s01 run 0.30 s / prove 1.75 s; s04 run 0.52 s / prove 5.45 s. A
+proof includes a full independent replay, which is most of that.
+
+**Next:** module 7 - the nine detectors and `detect/rules.yaml`.
+
+**Blockers:** none. Azure and Databricks are build-only until the owner is back (D-051).
+

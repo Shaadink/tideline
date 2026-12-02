@@ -14,6 +14,7 @@ you can quietly edit afterwards is not a proof. And every receipt carries its ho
 
 from __future__ import annotations
 
+import copy
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -236,8 +237,12 @@ class ReceiptLog:
         return row_hash
 
     def entries(self) -> tuple[dict[str, Any], ...]:
-        """The raw chain entries, oldest first."""
-        return tuple(self._entries)
+        """The raw chain entries, oldest first.
+
+        Deep-copied: a caller holding a handed-out view must not be able to reach back into the
+        chain and change what a past verdict said.
+        """
+        return tuple(copy.deepcopy(entry) for entry in self._entries)
 
     def receipts(self) -> tuple[ProofReceipt, ...]:
         """The recorded receipts, oldest first."""

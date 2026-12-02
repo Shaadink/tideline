@@ -165,20 +165,25 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 
 ## Correctness (8)
 
-- [ ] **K1** Three-pillar proofs [P0] Day 1 — conservation equations, canonical multiset digest,
-      oracle parity; SHA-256 receipts. Tests: `tests/unit/test_pillars.py`,
-      `tests/unit/test_receipts.py`, `tests/property/test_conservation_props.py`
-- [ ] **K2** Seeded chaos engine + truth ledger [P0] Day 1 — hash-based deterministic fault
-      injection; truth ledger written before producing.
-      Tests: `tests/unit/test_chaos_generator.py`, `tests/unit/test_faults.py`,
-      `tests/unit/test_truth_ledger.py`
+- [x] **K1** Three-pillar proofs [P0] Day 1 — conservation equations, canonical multiset digest,
+      oracle parity; SHA-256 receipts, hash-chained and carrying `[LOCAL]` / `SYNTHETIC`.
+      Tests: `tests/unit/test_pillars.py`, `tests/unit/test_receipts.py`,
+      `tests/unit/test_batch_oracle.py`, `tests/property/test_conservation_props.py`,
+      `tests/chaos/test_scenarios.py`
+- [x] **K2** Seeded chaos engine + truth ledger [P0] Day 1 — hash-based deterministic fault
+      injection; truth ledger written before producing, and the only input the oracle may read.
+      Tests: `tests/unit/test_generator.py`, `tests/unit/test_faults.py`,
+      `tests/unit/test_truth_ledger.py`, `tests/unit/test_cli.py`
 - [ ] **K3** Scenarios 1–6 [P0] Day 1–2 — schema drift/poison, 6-h blackout, hard kill, spoof
-      flood/hot key, retroactive sanctions, cross-tenant leakage.
-      Tests: `tests/chaos/test_scenarios_1_6.py`
+      flood/hot key, retroactive sanctions, cross-tenant leakage. 1–5 are built and green;
+      6 (cross-tenant leakage) needs the tenancy module and stays unticked until then.
+      Tests: `tests/chaos/test_scenarios.py`
 - [ ] **K4** Scenario 7 regional failover [P1] Day 2 — local two-stack drill; Azure second-region
       drill Day 10. Tests: `tests/chaos/test_scenario_07.py`
 - [ ] **K5** Scenario 8 provider outage [P1] Day 2 — feed stops; no false dark gaps; coverage
-      banner. Tests: `tests/chaos/test_scenario_08.py`
+      banner. s04 already proves the detection half (a coverage hole with a mid-hole backfill
+      withdraws its finding); the coverage banner is the part still missing.
+      Tests: `tests/chaos/test_scenario_08.py`
 - [ ] **K6** Scenario 9 rule/model upgrade [P1] Day 2 — replay with `rule_version` N+1; diff report;
       old alerts kept as versions. Tests: `tests/chaos/test_scenario_09.py`
 - [ ] **K7** Scenario 10 key revocation / exit [P1] Day 2 — crypto-shred verified; shares revoked;
