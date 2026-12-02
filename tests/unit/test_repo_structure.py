@@ -190,13 +190,8 @@ class TestTodo:
     def test_every_ticked_feature_names_its_tests(self, repo_root: Path) -> None:
         """Architecture rule: a tick means code *and* tests. The proof must be named."""
         offenders: list[str] = []
-        for raw in self._todo(repo_root).splitlines():
-            line = raw.strip()
-            if not line.startswith("- [x]"):
-                continue
-            if "Tests:" not in line and "Tests:" not in raw:
-                offenders.append(line[:90])
-        # Multi-line entries carry "Tests:" on a continuation line, so re-check per block.
+        # Entries wrap across lines and carry "Tests:" on a continuation line, so the unit of
+        # inspection is the whole checkbox block, not the line the tick sits on.
         text = self._todo(repo_root)
         blocks = text.split("- [")
         for block in blocks:

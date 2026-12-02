@@ -116,3 +116,53 @@ are Linux too, so the pins only need to keep local and CI behaviour identical. *
 owner:** the policy is a machine-level Windows setting; nothing in this repo changes it, and no
 attempt was made to disable it. Revisit when the pinned versions gain reputation or the policy
 changes.
+
+**D-020 — Spatial lookup is a coarse H3 candidate index plus an exact test, never H3 alone.**
+Ports and zones are both looked up by taking the H3 cell of a position, reading a pre-built
+cell-to-entry index, and then testing the real geometry (radius for a port, ray casting for a
+zone). H3's `polygon_to_cells` returns cells whose *centre* lies inside the polygon, so a position
+inside a shape can sit in a cell the tessellation never returned. The indexes are therefore
+dilated — two `grid_disk` rings for ports, one for zones — and the exact test removes the extra
+candidates the dilation lets in. Alternatives rejected: cell-set membership alone (wrong at every
+boundary, and a port call that depends on which side of a hexagon a berth falls on is not
+defensible to a regulator), and a full scan (correct but linear in the register, which will not
+hold once the full World Port Index is loaded). `tests/unit/test_ports.py` and
+`tests/unit/test_zones_h3.py` prove completeness by probing every bundled entry with points known
+to be inside it.
+
+**D-021 — The zone candidate index is built at H3 resolution 4, not the publishing resolution 6.**
+Zones are *published* at resolution 6 (`H3_RES_ZONE`) because that is the grain Spark and Unity
+Catalog join on, but indexing the bundled zones at that resolution produced 438,000 cells and took
+5.6 s to build on this machine, on every process start. Membership is decided by the exact polygon
+test either way, so the index only has to be a cheap superset: at resolution 4 the same registry
+builds in 0.13 s. The two resolutions are separate named constants so neither can be changed by
+accident.
+
+**D-022 — A moored or anchored vessel gets the 6-hour dark-gap threshold whatever zone it is in.**
+CLAUDE.md lists the thresholds as 2 h in risk corridors, 4 h in open sea, 6 h moored, without
+saying which wins when a vessel is moored inside a risk corridor. Decision: the mooring wins.
+Alongside in Novorossiysk, silence is explained by the berth, and applying the corridor threshold
+would bury the genuine findings under every berthed ship in the Black Sea. The zone threshold
+applies to vessels that were under way or drifting. Implemented as the `moored` argument to
+`ZoneRegistry.dark_gap_hours`, so the choice is visible at the call site rather than hidden in the
+detector.
+
+**D-023 — Antimeridian-spanning zones are split, not excluded.** A ring whose longitudes jump from
+170 to -170 makes H3 wrap the long way round the planet and makes naive ray casting invert the
+polygon. Rather than forbidding such zones, `split_at_antimeridian` unwraps the ring and clips it
+at 180 degrees (Sutherland-Hodgman against a half-plane) into one ring each side, and
+`point_in_polygon` unwraps longitudes before testing. The bundled dataset deliberately contains one
+zone that spans the dateline so this path is exercised by the normal suite rather than by a special
+case. Limitation recorded in the docstring: a concave ring that re-crosses the meridian can gain a
+zero-width seam edge, which changes the vertex list but not which points are inside; the bundled
+zones are convex boxes and membership is always tested against the original ring.
+
+**D-024 — The bundled ports and zones are a transcribed subset, labelled as such in the data.**
+`src/tideline/reference/data/ports.json` (108 harbours and terminals, 12 anchorages) and
+`zones.json` (29 zones) are hand-transcribed from UN/LOCODE, the NGA World Port Index and public
+maritime geography, rounded to roughly 0.01 degrees, and carry `bundled_subset: true` plus a note
+saying so. They exist so the product works offline and so tests are deterministic. They are not
+presented as authoritative: `load_unlocode_csv`, `load_wpi_geojson` and `load_geojson` read the
+full registers and the Marine Regions boundaries when an operator supplies the downloads, and
+`PortRegistry.extend` / `ZoneRegistry.extend` merge them over the subset. The zone polygons are
+explicitly not legal maritime boundaries.

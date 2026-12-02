@@ -50,3 +50,45 @@ AISHub), the Kafka producer, and reference data (ports, zones, H3).
 
 **Blockers:** none. Host-policy constraints from module 1 (D-016/018/019) are worked around and
 do not affect CI.
+
+## 2026-12-02 — Module 3: source adapters, producer, reference data
+
+**Built:**
+
+- `ingest/adapters/`: `base.py` (the adapter seam — capabilities, deterministic reconnect backoff,
+  feed health for scenario 8) and six adapters, each with the format quirks that bite in
+  production: `dma.py` (day-first timestamps, mobile-type filter that drops base stations and
+  AtoN), `marinecadastre.py` (naive-UTC `BaseDateTime`, `IMO` prefix, US `Draft` spelling),
+  `digitraffic.py` (`timestampExternal`, not the AIS second-of-minute field; GeoJSON `[lon, lat]`
+  handled once; draught in decimetres), `kystverket.py` (offset-bearing ISO times, string message
+  types), `aisstream.py` (Go nanosecond timestamps, nested `Message[MessageType]` body, refuses a
+  disagreement between `MetaData.MMSI` and `Message.UserID`), `aishub.py` (GMT text and unix
+  seconds, decimal-vs-legacy coordinate encodings, tenths heuristic).
+- `ingest/producer.py`: `Message` (canonical sorted-key encoding), `InMemorySink` (what the
+  pure-Python driver genuinely uses, enforcing the broker's size limit so tests cannot pass on
+  messages Kafka would reject), `KafkaSink` (idempotence and `acks=all` fixed, not tunable; a
+  failed delivery cannot be flushed away quietly), `AisPublisher` (routing by disposition,
+  partition key = **MMSI as reported**, and every disposition written to the audit topic for
+  pillar 1).
+- `reference/geo.py`: the single home for spatial logic — pinned H3 resolutions, one haversine on
+  the IUGG mean radius, one antimeridian-aware point-in-polygon, circle polygons for radii. No
+  shapely, so detectors stay in the JVM-free suite (ADR 0003).
+- `reference/ports.py` + `data/ports.json`: 108 harbours and terminals and 12 anchorages with
+  radii, a dilated H3 candidate index plus exact distance test, loaders for the full UN/LOCODE and
+  World Port Index. `anchorage_at` is the loiter detector's suppression test.
+- `reference/zones_h3.py` + `data/zones.json`: 29 zone presets carrying the dark-gap threshold that
+  applies inside them, tessellation at the publishing resolution, a coarser candidate index,
+  antimeridian splitting, and a GeoJSON loader for Marine Regions boundaries.
+
+One real bug found: `aishub.records()` treated a text response as an empty result set, because
+`str` is a `Sequence` — an empty sea and a broken integration looked identical. Both levels now
+reject `str`/`bytes` explicitly.
+
+**Tests:** 539 pass (new: `tests/unit/{test_adapters,test_geo,test_ports,test_zones_h3,
+test_producer}.py`). The load-bearing ones are the index-completeness proofs: every bundled port
+is probed with eight interior points and every bundled zone with a grid of them, and all must come
+back. ruff clean, mypy clean (49 files). Honesty-label check clean.
+
+**Next:** module 4 — Bronze writer, lane split and Silver normalisation.
+
+**Blockers:** none.
