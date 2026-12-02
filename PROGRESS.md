@@ -126,3 +126,44 @@ clean, mypy clean (52 files), honesty-label check clean.
 `late_correction` (versioned MERGE into Gold) and `sinks`.
 
 **Blockers:** none.
+
+## 2026-12-03 - Module 5: vessel processor, sinks, late correction
+
+Day 1's build ran past midnight; the remaining Day 1 modules (6-10) are still ahead and the Day 1
+gate has not been run. Recorded here rather than quietly re-labelling the plan.
+
+**Built:**
+
+- `streaming/vessel_processor.py`: the per-vessel decision core that the Spark shell and the
+  pure-Python runtime both drive. Bounded position window per hull, identity recall that fills in
+  and never clears, an event-time `TimerTable`, and the three-stage silence lifecycle - provisional
+  open, confirmation one allowed-lateness later, then retraction or closure. Also the backfill
+  case: a batch that straddles a whole dark period reports it as closed, since no timer ever fires
+  on its own.
+- `streaming/sinks.py`: the versioned, idempotent sink where pillar 2 is actually true. Merge key
+  `(effect_id, code, version)`; re-merging is a no-op, a higher version supersedes without
+  deleting, a lower one is stale and cannot resurrect a withdrawn finding, and the *same* key with
+  different content raises `ProofFailure` rather than picking a winner. `JsonlVersionedSink`
+  reloads by replaying the same merge path, so a restored sink cannot disagree with one built in
+  memory.
+- `streaming/late_correction.py`: publish, revise, retract and restate, each producing a new
+  version and an entry in an append-only hash-chained log. `verify()` recomputes the chain and
+  checks the sink's duplicate-effect property together.
+- `tests/property/{test_dedup_props,test_conservation_props}.py`: conservation and idempotence as
+  properties over generated streams rather than scenarios.
+
+Three real bugs found by tests, all recorded as decisions: probation re-triggering stopped a
+returning vessel from ever closing its own dark gap (D-033); a snapshotted due-timer set opened
+every gap and confirmed none on a catch-up batch (D-034); and two distinct positions at the same
+instant collapsed to one position-event key, which would have lost a finding in the sink (D-035).
+Eviction was also unreachable as first written (D-038).
+
+**Tests:** 854 pass (new: `tests/unit/{test_vessel_processor,test_sinks,test_late_correction}.py`,
+`tests/clock_advance/test_timers.py`, two property modules; 184 tests). ruff clean, mypy clean
+(55 files), honesty check clean. **M2 ticked** - every test file the TODO names for it now exists
+and passes.
+
+**Next:** module 6 - chaos generator, truth ledger, DuckDB oracle, the three pillars and scenarios
+1-5.
+
+**Blockers:** none.

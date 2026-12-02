@@ -17,7 +17,7 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       `tests/unit/test_quarantine.py`, `tests/unit/test_adapters.py`,
       `tests/property/test_hashing_props.py`, `tests/contract/test_contract_compat.py`,
       `tests/unit/test_licences.py`
-- [ ] **M2** Stateful Streaming Core [P0] Day 1 — per-vessel state, event-time silence timers,
+- [x] **M2** Stateful Streaming Core [P0] Day 1 — per-vessel state, event-time silence timers,
       45-min dedup ring, 40/min rate cap, MMSI probation, kinematics, deferred late lane with
       correction MERGE.
       Tests: `tests/unit/test_lanes.py`, `tests/unit/test_vessel_processor.py`,

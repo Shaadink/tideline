@@ -6,13 +6,14 @@ reproduced from its parameters alone.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from tests.conftest import T0
 from tideline.common.timeutil import MS_PER_MINUTE, to_epoch_ms
 from tideline.ingest.envelope import AisPosition, EnvelopeFields, RawDelivery, build_envelope
 from tideline.ingest.validate import FieldExtractor
+from tideline.streaming.silver import SilverNormaliser, SilverRow
 
 #: Reference event time used across the suite.
 T0_MS: int = to_epoch_ms(T0)
@@ -155,3 +156,16 @@ def track(
         )
         for index in range(count)
     ]
+
+
+def silver_rows(
+    envelopes: Sequence[AisPosition], *, normaliser: SilverNormaliser | None = None
+) -> list[SilverRow]:
+    """Normalise envelopes into Silver rows through the real normaliser.
+
+    Streaming tests need Silver rows, and building them by hand would let a test assert on a row
+    the pipeline could never produce — the wrong enrichment, or an impossible combination of
+    suppressions.
+    """
+    engine = SilverNormaliser() if normaliser is None else normaliser
+    return [engine.normalise(item) for item in envelopes]

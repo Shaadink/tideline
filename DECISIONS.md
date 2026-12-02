@@ -224,3 +224,59 @@ below a hull's own high-water event time would otherwise produce a negative gap 
 speed with no physical meaning, which the spoof detector would read as a teleport. Such rows are
 flagged `out_of_order`, are not charged against the vessel's event-minute rate budget (one burst of
 late data must not suppress live positions), and are applied through the correction path.
+
+**D-032 - The silence lifecycle is three-stage: opened (provisional), confirmed, then either
+retracted or closed.** A gap is *opened* when the watermark passes `last_position + threshold`, but
+only *confirmed* once the watermark passes `+ L` as well, because until then data that is merely
+slow could still fill it. A position arriving inside a provisional gap **retracts** it - it should
+never have been published; a position arriving after a confirmed gap **closes** it - it was true and
+the dark period has ended. The two are different acts with different audit consequences, so they
+are different events, and a confirmed finding is never silently withdrawn. Alternative rejected:
+emitting one finding at the threshold. That is what makes a dark-fleet product cry wolf every time
+a feed runs ten minutes behind, and it was the single most likely source of false positives in the
+whole design.
+
+**D-033 - Rate-cap suppression and MMSI probation have different consequences in the processor.** A
+rate-capped position is *excess* - the hull already reported forty times this minute - so it updates
+memory but moves nothing: a burst must not be able to withdraw a published finding. A position from
+an MMSI on probation is a real, singular observation that is merely untrusted for alerting, so it
+*can* close or retract an outstanding finding, but it cannot arm the first timer for a hull that
+has never been trusted. This distinction was forced by a bug the tests found: probation lapses
+after 30 minutes of silence (D-029), so a vessel returning from a five-hour dark period was back on
+probation and its own returning position could never close the gap it had just ended.
+
+**D-034 - Within one watermark advance, the due-timer set is re-read until it is empty.** Opening a
+gap arms its confirmation timer, and a watermark that jumped a whole backlog may already be past
+both deadlines. Snapshotting the due set once - which is what the first implementation did - opened
+every gap and confirmed none, so a catch-up replay would have reported fewer confirmed findings
+than the live run. The loop is bounded by `MAX_TIMER_ROUNDS` and raises `ProofFailure` if it does
+not settle, so a future timer kind that re-arms itself at its own deadline fails loudly instead of
+spinning.
+
+**D-035 - A position event is keyed on the Bronze row's `event_id`, not on the hull and the event
+time.** Found by a property test: a hull can legitimately have two distinct facts at the same
+instant - two receivers, or a transmitter reporting twice inside one second with different
+positions - and keying on time alone merged them into one event in the sink, losing a finding with
+no error anywhere. Windowed findings (the silence lifecycle) keep their window-based keys, which
+are correct because the window *is* their identity.
+
+**D-036 - An out-of-order position that predates a silence window cannot retract it.** Backfilled
+data from *before* a hull went quiet does not fill the quiet that followed it, so the gap from the
+last position onwards is still unbroken. Without this guard any late backfill could erase a genuine
+dark period.
+
+**D-037 - Effects carry two digests: substance and stored row.** `substance_digest` covers what an
+effect *asserts* (subject, event time, payload, retraction) and excludes the version, the system
+time and the superseded flag. `content_digest` is the substance plus the version. The sink compares
+content digests to detect two different effects claiming one merge key; corrections compare
+substance, so a re-derivation that produced the same finding at a new version number reports
+honestly that nothing changed. One digest could not do both jobs: including the version made every
+routine re-run look like a revision, and excluding it would have made version 1 and version 2 of an
+alert indistinguishable in the proof receipts.
+
+**D-038 - A hull is forgotten only once its story has finished.** Eviction requires that the hull
+has been quiet past the horizon, has no armed timer, and has no *provisional* finding outstanding.
+A confirmed finding does not block eviction: it is already published, and holding the hull after
+that adds nothing the sink does not have. The first version of this rule also blocked on any open
+finding, which made eviction unreachable - every active hull has an armed timer and every dark one
+has an open finding - so the horizon would never have fired at all.
