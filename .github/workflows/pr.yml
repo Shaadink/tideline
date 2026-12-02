@@ -20,10 +20,49 @@ env:
   FORCE_COLOR: "1"
 
 jobs:
+  # The repository is built a module at a time over twelve days, so a directory the final layout
+  # promises may simply not exist yet. This job looks at the checkout and says what is there; the
+  # jobs below switch themselves on the moment their subject lands, with nobody having to
+  # remember to re-enable them. It is never used to skip a check whose subject does exist.
+  layout:
+    name: what exists yet
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      lint_paths: ${{ steps.probe.outputs.lint_paths }}
+      iac: ${{ steps.probe.outputs.iac }}
+      workbench: ${{ steps.probe.outputs.workbench }}
+      control_tower: ${{ steps.probe.outputs.control_tower }}
+      detectors: ${{ steps.probe.outputs.detectors }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: probe
+        run: |
+          set -euo pipefail
+          paths="src tests"
+          for extra in demo scripts contracts databricks; do
+            if [ -d "$extra" ]; then paths="$paths $extra"; fi
+          done
+          echo "lint_paths=$paths" >> "$GITHUB_OUTPUT"
+          probe() {
+            if compgen -G "$2" > /dev/null; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          probe iac "infra/terraform/envs/*/*.tf"
+          probe workbench "web/workbench/package.json"
+          probe control_tower "web/control-tower/package.json"
+          probe detectors "src/tideline/detect/*.py"
+          cat "$GITHUB_OUTPUT"
+        shell: bash
+
   lint:
     name: lint + types
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    needs: layout
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10
@@ -33,19 +72,10 @@ jobs:
       - run: uv python install ${{ env.PYTHON_VERSION }}
       - name: sync (dev extra only)
         run: uv sync --extra dev --extra api --extra otel
-      - name: paths to lint (the repo grows a module at a time)
-        id: paths
-        run: |
-          paths="src tests"
-          for extra in demo scripts contracts databricks; do
-            [ -d "$extra" ] && paths="$paths $extra"
-          done
-          echo "paths=$paths" >> "$GITHUB_OUTPUT"
-          echo "linting: $paths"
       - name: ruff check
-        run: uv run ruff check ${{ steps.paths.outputs.paths }}
+        run: uv run ruff check ${{ needs.layout.outputs.lint_paths }}
       - name: ruff format check
-        run: uv run ruff format --check ${{ steps.paths.outputs.paths }}
+        run: uv run ruff format --check ${{ needs.layout.outputs.lint_paths }}
       - name: mypy
         run: uv run mypy
 
@@ -113,6 +143,12 @@ jobs:
       - run: uv sync --extra dev --extra api
       - name: run every scenario and assert 0 unaccounted / 0 duplicate / oracle parity
         run: uv run pytest tests/chaos -q
+      - name: write the proof receipts the way an operator would
+        run: |
+          for scenario in $(uv run python -m tideline.cli scenarios | awk 'NF && $1 ~ /^s[0-9]+$/ {print $1}'); do
+            uv run python -m tideline.cli chaos --scenario "$scenario"
+          done
+          uv run python -m tideline.cli proof
       - name: publish receipts
         if: always()
         uses: actions/upload-artifact@v7
@@ -126,8 +162,8 @@ jobs:
     name: mutation testing (detectors)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: github.event_name == 'pull_request'
-    continue-on-error: false
+    needs: layout
+    if: github.event_name == 'pull_request' && needs.layout.outputs.detectors == 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10
@@ -137,12 +173,7 @@ jobs:
       - run: uv python install ${{ env.PYTHON_VERSION }}
       - run: uv sync --extra dev
       - name: mutmut on src/tideline/detect (gate >= 70% killed)
-        run: |
-          if [ ! -d src/tideline/detect ]; then
-            echo "no detectors yet; nothing to mutate"
-            exit 0
-          fi
-          uv run python scripts/mutation_gate.py --paths src/tideline/detect --min-score 70
+        run: uv run python scripts/mutation_gate.py --paths src/tideline/detect --min-score 70
 
   security:
     name: secrets + sast + vulns
@@ -186,8 +217,8 @@ jobs:
     name: terraform + bundle validation
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Runs for real from the module that adds the Terraform root modules onwards.
-    if: hashFiles('infra/terraform/envs/**/*.tf') != ''
+    needs: layout
+    if: needs.layout.outputs.iac == 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: hashicorp/setup-terraform@v4
@@ -214,15 +245,15 @@ jobs:
     name: web build + typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Runs for real from the module that adds the workbench onwards.
-    if: hashFiles('web/*/package.json') != ''
+    needs: layout
+    if: needs.layout.outputs.workbench == 'true' || needs.layout.outputs.control_tower == 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: workbench
-        if: hashFiles('web/workbench/package.json') != ''
+        if: needs.layout.outputs.workbench == 'true'
         working-directory: web/workbench
         run: |
           npm install --no-audit --no-fund
@@ -230,7 +261,7 @@ jobs:
           npm run lint
           npm run build
       - name: control tower
-        if: hashFiles('web/control-tower/package.json') != ''
+        if: needs.layout.outputs.control_tower == 'true'
         working-directory: web/control-tower
         run: |
           npm install --no-audit --no-fund
