@@ -228,3 +228,38 @@ proof includes a full independent replay, which is most of that.
 
 **Blockers:** none. Azure and Databricks are build-only until the owner is back (D-051).
 
+## Module 7 - detection engine (M3), 3 Dec
+
+Nine detectors, one rule set and the engine that runs them: dark gap, spoof jump, identity change,
+STS rendezvous over H3, draught shift, port calls, zone rules, loitering and identity cloning,
+plus `DATA_QUALITY` for reported values that cannot be true. Every threshold lives in
+`src/tideline/detect/rules.yaml` with the reason for its value written beside it, the rule set is
+digested and version-pinned, and the loader refuses a version it has already seen with different
+content.
+
+Findings now reach Gold. `detect/publish.py` turns each one into a versioned effect keyed on its
+own alert id and merges it through the existing late corrector, so detection shares one sink, one
+correction log and one set of merge rules with the streaming path. Re-deriving a window that has
+not changed publishes nothing (D-053); a window that scrolled out of the retained track is not
+withdrawn (D-054); silence stays with the streaming lifecycle, which is the only component that
+can retract and split it (D-052).
+
+Five real defects came out of the tests rather than out of review:
+
+* scratch code left in the port-call walk, which would have produced a visit per position;
+* the anchorage exclusion suppressing STS detection in the Laconian Gulf - a documented transfer
+  corridor modelled as an anchorage (D-057);
+* a zone's own dark-gap threshold able to *loosen* the global one (D-058);
+* overlapping zones colliding on one alert id, so the second finding was merged away (D-055);
+* dwell overstated by one reporting interval on every port call and zone visit (D-056).
+
+**Tests:** `tests/unit/test_detect_{dark_gap,spoof,loiter,draught,port_calls,identity,clone,sts,
+zones,engine,publish}.py` and `tests/property/test_detect_props.py` - 198 new tests, the property
+file covering alert-id identity, merge algebra, both sides of the dark-gap, spoof and loiter
+thresholds, and engine conservation, determinism and order independence over generated evidence.
+Full suite green; ruff, `ruff format`, mypy strict over 76 files and the honesty check all pass.
+**M3 ticked.**
+
+**Next:** module 8 - sanctions adapters (OFAC, UK, EU, UN) and the bitemporal ledger.
+
+**Blockers:** none. Azure and Databricks are build-only until the owner is back (D-051).

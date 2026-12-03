@@ -1,0 +1,148 @@
+# TIDELINE detection rules.
+#
+# Every threshold the detectors use lives here, and every finding carries the `rule_version`
+# below. Changing a number here without changing the version would make two findings with the
+# same id mean different things, which is the one thing a versioned alert must never do, so the
+# loader refuses a rule set whose version it has seen with different content.
+#
+# Thresholds are deliberately conservative and public: a bank's model risk function will ask
+# where each one came from, and "it looked about right" is not an answer. Sources are named.
+
+rule_version: "detect/1"
+description: >-
+  Baseline detector thresholds for dark-fleet, sanctions-evasion and voyage-risk behaviour.
+  Tuned for AIS Class A terrestrial + satellite feeds at 2-10 minute reporting intervals.
+
+# --- going dark -------------------------------------------------------------------------------
+# A gap is only interesting relative to where the vessel is. Transmission is near-continuous in a
+# monitored strait and genuinely patchy mid-ocean, so one global threshold would either drown a
+# desk in false positives or miss a two-hour disappearance in the Danish Straits.
+dark_gap:
+  risk_corridor_hours: 2.0
+  open_sea_hours: 4.0
+  moored_hours: 6.0
+  # Below this, a gap is reporting jitter, not behaviour. Also the floor the chaos oracle checks.
+  min_reportable_minutes: 10
+  # A gap that starts within this of a known outage window is attributed to the provider, not to
+  # the vessel: a feed that stopped is not a vessel that went dark.
+  provider_outage_grace_minutes: 15
+  severity:
+    # Multiples of the applicable threshold.
+    high_multiple: 3.0
+    medium_multiple: 1.5
+
+# --- spoofed or impossible positions ----------------------------------------------------------
+# Implied speed between consecutive positions. Two limits because a laden tanker doing 35 knots is
+# impossible while a patrol craft doing 45 is not.
+spoof:
+  tanker_cargo_max_knots: 35.0
+  other_max_knots: 50.0
+  # Under a minute, a small position error implies a huge speed. Skip rather than cry wolf.
+  min_interval_seconds: 60
+  # A jump this far in one step is reported even when the interval makes the speed plausible.
+  max_step_km: 400.0
+  # Positions repeating to five decimal places while the clock moves: a replayed or frozen feed.
+  frozen_position_repeats: 5
+  severity:
+    high_multiple: 2.0
+
+# --- identity change --------------------------------------------------------------------------
+# Anchored on the IMO number, which is assigned for the life of the hull. An MMSI, name, call sign
+# or flag change is lawful and common; several at once, at sea, shortly after a sanctions listing,
+# is the signature worth surfacing.
+identity:
+  # Changes within this window are treated as one event rather than several.
+  coalesce_hours: 24.0
+  # How many attributes must change together before the finding is raised at all.
+  min_attributes: 1
+  # At or above this many simultaneous changes, severity is high.
+  high_attribute_count: 3
+  # A flag change to or from these is always at least medium, whatever else changed.
+  watch_flags: ["KP", "IR", "SY", "VE", "RU"]
+  # A name change while under way and far from any port is more interesting than one in a yard.
+  at_sea_distance_km: 50.0
+
+# --- ship-to-ship transfer --------------------------------------------------------------------
+# Two hulls, close, slow, for long enough to move cargo. H3 resolution 7 (~5 km cells) with a
+# k-ring of 1 is the candidate filter; the distance test is exact.
+sts:
+  h3_resolution: 7
+  bucket_minutes: 15
+  max_separation_m: 500.0
+  max_speed_knots: 3.0
+  min_duration_minutes: 30
+  # Alongside in a port or at an anchorage is normal operations, not a covert transfer.
+  exclude_in_port: true
+  exclude_in_anchorage: true
+  # ... except inside these kinds of zone. Several of the best-documented transfer corridors are
+  # modelled as anchorages in the reference data (the Laconian Gulf, for one), and letting the
+  # anchorage exclusion win there would switch the rule off exactly where it is needed.
+  anchorage_exception_zone_kinds: ["RISK_CORRIDOR"]
+  severity:
+    # A transfer where one hull is dark for part of it, or either is sanctioned, is escalated by
+    # the scoring layer; the detector itself grades on duration.
+    high_duration_minutes: 180
+
+# --- draught shift ----------------------------------------------------------------------------
+# A laden/ballast change offshore means cargo moved somewhere that is not a terminal.
+draught:
+  min_change_m: 1.5
+  min_interval_hours: 1.0
+  # Within this of a port, a draught change is a normal cargo operation.
+  port_distance_km: 25.0
+  # AIS draught is manually entered and routinely wrong; a change beyond this is a typo, not a
+  # transfer, and is reported as a data-quality finding instead.
+  implausible_change_m: 12.0
+  severity:
+    high_change_m: 4.0
+
+# --- port calls -------------------------------------------------------------------------------
+# Arrival and departure, from the port polygons in the bundled reference dataset.
+port_call:
+  min_dwell_minutes: 30
+  arrival_speed_knots: 1.0
+  departure_speed_knots: 3.0
+  # A hull that leaves and returns inside this is one call, not two.
+  reentry_grace_minutes: 120
+
+# --- zone rules -------------------------------------------------------------------------------
+# Entering, leaving or lingering in a zone that carries policy weight.
+zone:
+  min_dwell_minutes: 15
+  # Zones whose entry is always reported, whatever the dwell.
+  always_report_kinds: ["sanctioned", "embargoed"]
+  # A hull that goes dark within this of a zone boundary is reported against that zone.
+  boundary_grace_km: 10.0
+
+# --- loitering --------------------------------------------------------------------------------
+# Slow, for a long time, outside the places where that is normal.
+loiter:
+  max_speed_knots: 2.0
+  min_duration_hours: 6.0
+  # The positions must stay inside this radius: a vessel drifting 40 km in a current is not
+  # loitering, it is adrift.
+  max_radius_km: 10.0
+  exclude_in_anchorage: true
+  exclude_in_port: true
+  severity:
+    high_duration_hours: 24.0
+
+# --- identity cloning -------------------------------------------------------------------------
+# One MMSI transmitting from two places at once. Distinct from spoofing: the question is not
+# whether one track is impossible, but whether two tracks can be the same hull.
+clone:
+  # Two positions within this of each other in time are treated as simultaneous.
+  simultaneous_window_minutes: 10
+  # ... and must then be at most this far apart to be the same vessel.
+  max_separation_km: 50.0
+  # The implied speed between them, if they were one hull, above which cloning is asserted.
+  impossible_speed_knots: 60.0
+  # Two hulls that differ on IMO as well as position are a stronger claim than position alone.
+  severity:
+    high_separation_km: 500.0
+
+# --- dark-SAR match (M3-SAR, Day 2) -----------------------------------------------------------
+# A radar detection with no AIS position near it is a vessel that is present and not reporting.
+sar_match:
+  max_distance_km: 1.0
+  max_time_difference_minutes: 30

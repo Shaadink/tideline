@@ -14,6 +14,7 @@ from tideline.common.timeutil import MS_PER_MINUTE, to_epoch_ms
 from tideline.ingest.envelope import AisPosition, EnvelopeFields, RawDelivery, build_envelope
 from tideline.ingest.validate import FieldExtractor
 from tideline.streaming.silver import SilverNormaliser, SilverRow
+from tideline.streaming.vessel_processor import TrackPoint
 
 #: Reference event time used across the suite.
 T0_MS: int = to_epoch_ms(T0)
@@ -169,3 +170,37 @@ def silver_rows(
     """
     engine = SilverNormaliser() if normaliser is None else normaliser
     return [engine.normalise(item) for item in envelopes]
+
+
+def track_points(
+    specs: Sequence[Mapping[str, Any]],
+    *,
+    mmsi: int = 219000001,
+    start_ts_ms: int = T0_MS,
+    normaliser: SilverNormaliser | None = None,
+    **common: Any,
+) -> list[TrackPoint]:
+    """Build retained track points the way the pipeline builds them.
+
+    Each spec is an AIS payload override plus ``minutes``, its offset from *start_ts_ms*. The
+    payloads go through the real envelope builder and the real Silver normaliser, so a detector
+    test can never assert against a point the pipeline could not have produced - the wrong
+    enrichment, a sentinel that should have become null, or an impossible combination of fields.
+
+    Points with no position are dropped, exactly as the processor drops them.
+    """
+    envelopes = []
+    for spec in specs:
+        payload: dict[str, Any] = dict(common)
+        payload.update(spec)
+        minutes = float(payload.pop("minutes", 0))
+        envelopes.append(
+            envelope(
+                mmsi=mmsi,
+                event_ts_ms=start_ts_ms + int(minutes * MS_PER_MINUTE),
+                **payload,
+            )
+        )
+    rows = silver_rows(envelopes, normaliser=normaliser)
+    points = [TrackPoint.from_row(row) for row in rows]
+    return [point for point in points if point is not None]

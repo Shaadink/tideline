@@ -369,3 +369,67 @@ to run it; no paid resource is created unattended. If the 66 features land befor
 up, the remaining time goes on deepening the proof (scenarios s06-s11, mutation score, property
 tests, game-day runbooks) rather than on new surface.
 
+**D-052 - Silence is published by the streaming lifecycle; every other finding by the detection
+publisher.** Both components can see a dark window: the processor, which opens, confirms, retracts
+and splits it as data arrives, and the batch dark-gap detector, which re-derives it from the
+retained track. Publishing both would put two alert ids on one behaviour, differing only in which
+component noticed. `AlertPublisher` therefore excludes `DARK_GAP` by default. The exclusion is a
+constructor argument, not a hard rule, because a replay with no live processor behind it - a
+backfill, or the oracle's own pass - has to publish silence itself or the replayed day would have
+no dark windows at all.
+
+**D-053 - A re-derivation that says the same thing publishes no new version.** Detection runs over
+a retained track, so every micro-batch re-derives every open window. Versioning each pass would
+turn one silence into a hundred statements of itself and reduce "0 duplicate business effects" to
+a claim about identities rather than about work. The publisher compares the candidate's substance
+digest with the live row's and records an unchanged outcome instead. The correction log still
+keeps every real change, which is what a regulator asks for.
+
+**D-054 - A finding that stops appearing is never withdrawn.** The retained track moves on, and a
+behaviour that has scrolled out of it has not been disproved. Inferring retraction from absence
+would silently delete true findings as the window advanced. Withdrawal is an explicit act by a
+caller that knows the finding was wrong - late data that filled the hole, a restatement, an
+analyst's call - and it leaves the row in place, marked, because an alert a customer has already
+acted on must stay answerable for.
+
+**D-055 - A finding carries a `scope`, and the scope is part of its identity.** The alert id is
+the hull, the window and the rule version. That is not enough when one hull can be in two
+overlapping zones at the same instant, or alongside two different vessels: the second true finding
+would share the first's id and be merged away. The window string now carries the zone id or the
+counterpart. Dark windows are unaffected - their scope is empty - so no published id moves.
+
+**D-056 - Dwell is measured to the last position actually inside, not to the first one outside.**
+A visit that ends when the hull is next seen at sea overstates presence by one reporting interval
+on every call in the dataset. The window now closes at the last observed position inside the port
+or zone, and the first position outside it is carried in context as
+`departure_observed_ts_ms`. An evidence pack has to be able to say what was seen, not what was
+inferred from it.
+
+**D-057 - The STS anchorage exclusion has a zone-kind exception.** Alongside at an anchorage is
+normal operations, so anchorages are excluded from ship-to-ship detection. But several of the
+best-documented transfer corridors - the Laconian Gulf among them - are modelled as anchorages in
+the reference data, and those anchorages also carry a port LOCODE, so both exclusions fired
+exactly where the rule is needed. Zones whose kind is listed in
+`sts.anchorage_exception_zone_kinds` (currently `RISK_CORRIDOR`) override both.
+
+**D-058 - A zone's own dark-gap threshold can only tighten the global one, never loosen it.** The
+reference data gives each zone a `dark_gap_hours`. Taking it verbatim would let a zone that
+happened to carry a long value make a watched corridor *less* sensitive than open sea. The
+detector takes the stricter of the two, so adding reference data can only ever raise sensitivity.
+
+**D-059 - A missing identity attribute is not an identity change.** AIS static messages routinely
+omit fields; a hull that stops reporting its call sign has not renamed itself. Only a value that
+changed from one non-null value to a different one counts, changes within 24 hours are coalesced
+into one finding, and a change at sea or involving a watch-listed flag is graded higher than the
+same change in a yard.
+
+**D-060 - Data quality is a code of its own, never counted as evasion.** A position frozen to five
+decimal places across many reports, or a draught that changed by more than twelve metres, says
+something about the feed, not about the vessel. Those are raised as `DATA_QUALITY`, which
+`DetectionCode.is_behaviour` excludes, so a broken receiver can never inflate a vessel's risk
+score.
+
+**D-061 - A finding that explains nothing cannot be constructed.** Every finding must carry at
+least one factor, with the observed value and the threshold it crossed, and the check is in
+`Finding.__post_init__` rather than in a review convention. An alert a bank cannot explain to its
+regulator is a liability, not a product, so the promise is kept where it cannot be forgotten.

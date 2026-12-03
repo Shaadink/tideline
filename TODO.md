@@ -25,14 +25,16 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       `tests/unit/test_late_correction.py`,
       `tests/unit/test_sinks.py`, `tests/clock_advance/test_timers.py`,
       `tests/property/test_dedup_props.py`, `tests/property/test_conservation_props.py`
-- [ ] **M3** Detection Engine [P0] Day 1 — dark gap (retract/confirm), spoof jump, identity change,
+- [x] **M3** Detection Engine [P0] Day 1 — dark gap (retract/confirm), spoof jump, identity change,
       STS rendezvous (H3), draught shift, port calls, zone rules, loitering, identity cloning;
-      deterministic, versioned, explained.
+      deterministic, versioned, explained. Findings reach `gold.vessel_alerts` through
+      `detect/publish.py`; silence stays with the streaming lifecycle (D-052).
       Tests: `tests/unit/test_detect_dark_gap.py`, `tests/unit/test_detect_spoof.py`,
       `tests/unit/test_detect_identity.py`, `tests/unit/test_detect_sts.py`,
       `tests/unit/test_detect_draught.py`, `tests/unit/test_detect_port_calls.py`,
       `tests/unit/test_detect_loiter.py`, `tests/unit/test_detect_clone.py`,
-      `tests/unit/test_detect_engine.py`, `tests/property/test_detect_props.py`
+      `tests/unit/test_detect_zones.py`, `tests/unit/test_detect_engine.py`,
+      `tests/unit/test_detect_publish.py`, `tests/property/test_detect_props.py`
 - [ ] **M3-SAR** Dark-SAR match [P2] Day 2 — match free Sentinel-1 radar detections against AIS;
       unmatched detections become "dark vessel present" signals.
       Tests: `tests/unit/test_sar_match.py`
