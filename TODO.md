@@ -10,11 +10,12 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 
 ## Product modules (13)
 
-- [ ] **M1** Ingestion & Contracts Hub [P0] Day 1 — adapters for every free AIS + sanctions source;
+- [x] **M1** Ingestion & Contracts Hub [P0] Day 1 — adapters for every free AIS + sanctions source;
       canonical envelope; contract-as-code with CI compatibility gate; deterministic
       `event_id` + `payload_hash`; split quarantine with 30-day purge.
       Tests: `tests/unit/test_envelope.py`, `tests/unit/test_validate.py`,
       `tests/unit/test_quarantine.py`, `tests/unit/test_adapters.py`,
+      `tests/unit/test_sanctions_adapters.py`, `tests/unit/test_sanctions_snapshot.py`,
       `tests/property/test_hashing_props.py`, `tests/contract/test_contract_compat.py`,
       `tests/unit/test_licences.py`
 - [x] **M2** Stateful Streaming Core [P0] Day 1 — per-vessel state, event-time silence timers,
@@ -38,7 +39,7 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 - [ ] **M3-SAR** Dark-SAR match [P2] Day 2 — match free Sentinel-1 radar detections against AIS;
       unmatched detections become "dark vessel present" signals.
       Tests: `tests/unit/test_sar_match.py`
-- [ ] **M4** Bitemporal Sanctions Ledger [P0] Day 1 — valid x system time assertions, restatement
+- [x] **M4** Bitemporal Sanctions Ledger [P0] Day 1 — valid x system time assertions, restatement
       MERGE, queries a–d, continuity proof on both axes.
       Tests: `tests/unit/test_bitemporal.py`, `tests/unit/test_restatement.py`,
       `tests/unit/test_ledger_queries.py`, `tests/unit/test_continuity.py`,

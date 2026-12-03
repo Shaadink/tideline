@@ -14,6 +14,9 @@ dependencies = [
   "orjson>=3.10",
   "python-dateutil>=2.9",
   "pyyaml>=6.0",
+  # Sanctions lists arrive as XML from five publishers; the stdlib parser expands internal
+  # entities, so parsing is defused (D-066).
+  "defusedxml>=0.7.1",
   "h3>=4.1,<4.2",  # D-019: newer wheels are blocked by local Application Control
   "duckdb>=1.1",
   "httpx>=0.27",

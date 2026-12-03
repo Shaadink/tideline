@@ -257,6 +257,9 @@ class TestShippedData:
         "src/tideline/reference/data/zones.json",
         "src/tideline/oracle/sql/expect_dispositions.sql",
         "src/tideline/chaos/scenarios/s01.yaml",
+        "src/tideline/detect/rules.yaml",
+        "src/tideline/ledger/sql/query_a_as_of.sql",
+        "tests/fixtures/sanctions/ofac_sdn_sample.xml",
     )
 
     def test_every_data_directory_is_a_package(self, repo_root: Path) -> None:

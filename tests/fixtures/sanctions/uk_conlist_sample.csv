@@ -1,0 +1,8 @@
+SYNTHETIC: hand-written excerpt in the OFSI consolidated-list CSV shape. Subjects are invented.
+Date Generated:,28/11/2026
+,
+Name 6,Name 1,Name 2,Name 3,Name 4,Name 5,Title,Name Non-Latin Script,Group Type,Alias Type,Regime,Listed On,UK Sanctions List Date Designated,Last Updated,Group ID,UK Sanctions List Ref,Vessel IMO Number,MMSI,Call Sign,Flag of Vessel,Vessel Type,DOB,Nationality,Statement of Reasons,Legislation
+NORDIC EMBER,,,,,,,,Ship,Primary name,Synthetic Regime,28/11/2026,28/11/2026,28/11/2026,UK9001,SYN0001,9164263,373100100,H3ZZ1,PA,Crude Oil Tanker,,,Synthetic designation for test purposes.,The Synthetic (Sanctions) Regulations 2026
+SAMPLEPERSON,ALEX,,,,,Mr,,Individual,Primary name,Synthetic Regime,28/11/2026,28/11/2026,28/11/2026,UK9002,SYN0002,,,,,,14/03/1972,GB,Synthetic designation for test purposes.,The Synthetic (Sanctions) Regulations 2026
+EMBER MARITIME SERVICES LTD,,,,,,,,Entity,Primary name,Synthetic Regime,01/10/2026,01/10/2026,28/11/2026,UK9003,SYN0003,,,,,,,,Synthetic designation for test purposes.,The Synthetic (Sanctions) Regulations 2026
+NO GROUP ID VESSEL,,,,,,,,Ship,Primary name,Synthetic Regime,28/11/2026,28/11/2026,28/11/2026,,,9164264,,,,Crude Oil Tanker,,,Row with no publisher key.,The Synthetic (Sanctions) Regulations 2026

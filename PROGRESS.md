@@ -263,3 +263,49 @@ Full suite green; ruff, `ruff format`, mypy strict over 76 files and the honesty
 **Next:** module 8 - sanctions adapters (OFAC, UK, EU, UN) and the bitemporal ledger.
 
 **Blockers:** none. Azure and Databricks are build-only until the owner is back (D-051).
+
+## Module 8 - sanctions adapters and the bitemporal ledger (M1, M4), 3 Dec
+
+**The four lists.** OFAC (SDN and Consolidated, one parser for both), UK OFSI, the EU FSD export
+and the UN Security Council list. Each adapter knows one published format and nothing else; the
+identity, provenance, both time axes and the conservation count are done once in the base class.
+Every entry in a file reaches exactly one outcome - parsed, rejected with a reason, or counted as
+a duplicate - and `ParseResult.assert_conserved` refuses to add up wrongly, because a designation
+TIDELINE failed to read is indistinguishable from a subject who was never listed.
+
+The publications themselves are kept: content-addressed under their sha256, with a hash-chained
+manifest recording when each was fetched and from where. An edited file, a deleted file and a
+removed manifest line are all caught by `SnapshotStore.verify`. Nothing in the package touches the
+network except `fetch_snapshot`, and only a file that function downloaded may be labelled
+`OFFICIAL_REGISTER` (D-062).
+
+**The ledger.** Valid time x system time, half-open on both axes, append-only. A publication is
+compared against current beliefs (`plan`, reviewable before it is applied), then applied: new
+designations insert, unchanged ones write nothing (D-069), changed ones close the old belief and
+open a new one at the same instant, and subjects that dropped out of a whole-list publication are
+delisted in valid time (D-063). The answer given yesterday is still retrievable today - that is
+the one property everything else serves.
+
+**The proof.** `ledger/continuity.py` checks that beliefs tile system time with no gap and no
+overlap, that exactly one is open per identity, that validity never runs backwards, and that every
+restatement names a row the ledger holds and opens exactly when that row closed. Each failure mode
+has its own test that *breaks* the ledger and watches the proof catch it - including the one that
+matters most, a deleted middle belief.
+
+**Queries a-d** are parameterised `.sql` files (D-070): (a) what did we know at system time S about
+valid time T; (b) every belief ever held about one subject; (c) what changed between two system
+times, classified NEW/AMENDED/DELISTED; (d) was this hull designated when the event happened, as we
+knew it then. Query (d) run twice is the lookback report: the difference between the two answers is
+every payment a bank cleared under knowledge it no longer has.
+
+**Tests:** `tests/unit/test_sanctions_adapters.py` (45), `tests/unit/test_sanctions_snapshot.py`
+(24), `tests/unit/test_bitemporal.py` (27), `tests/unit/test_restatement.py` (14),
+`tests/unit/test_ledger_queries.py` (32), `tests/unit/test_continuity.py` (13) and
+`tests/property/test_bitemporal_props.py` (9) - 164 in all, with SYNTHETIC fixtures in each
+publisher's real shape under `tests/fixtures/sanctions/`. Ruff, `ruff format`, mypy strict over 87
+files and the honesty check all pass. **M1 and M4 ticked.**
+
+**Next:** module 9 - entity graph, fuzzy matching, IMO checksum, PSC and weather.
+
+**Blockers:** none. The five publication URLs are unverified against the live publishers because
+this build has no network; the first real fetch will confirm them (D-065).

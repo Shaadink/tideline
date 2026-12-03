@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SYNTHETIC: a hand-written excerpt in the UN Security Council consolidated-list shape. The
+  element names, the INDIVIDUALS/ENTITIES split and the habit of writing a vessel's IMO number in
+  COMMENTS1 are the publisher's; the subjects and numbers are invented and designate nobody.
+-->
+<CONSOLIDATED_LIST dateGenerated="2026-11-28T00:00:00">
+  <INDIVIDUALS>
+    <INDIVIDUAL>
+      <DATAID>900001</DATAID>
+      <VERSIONNUM>1</VERSIONNUM>
+      <FIRST_NAME>ALEX</FIRST_NAME>
+      <SECOND_NAME>SAMPLEPERSON</SECOND_NAME>
+      <UN_LIST_TYPE>Synthetica</UN_LIST_TYPE>
+      <REFERENCE_NUMBER>SYNi.001</REFERENCE_NUMBER>
+      <LISTED_ON>2026-10-01</LISTED_ON>
+      <COMMENTS1>Synthetic designation for test purposes.</COMMENTS1>
+      <NATIONALITY>
+        <VALUE>GB</VALUE>
+      </NATIONALITY>
+      <INDIVIDUAL_ALIAS>
+        <QUALITY>Good</QUALITY>
+        <ALIAS_NAME>ALEKS SAMPLEPERSON</ALIAS_NAME>
+      </INDIVIDUAL_ALIAS>
+      <INDIVIDUAL_DATE_OF_BIRTH>
+        <TYPE_OF_DATE>EXACT</TYPE_OF_DATE>
+        <DATE>1972-03-14</DATE>
+      </INDIVIDUAL_DATE_OF_BIRTH>
+    </INDIVIDUAL>
+  </INDIVIDUALS>
+  <ENTITIES>
+    <ENTITY>
+      <DATAID>900002</DATAID>
+      <VERSIONNUM>1</VERSIONNUM>
+      <FIRST_NAME>NORDIC EMBER</FIRST_NAME>
+      <UN_LIST_TYPE>Synthetica</UN_LIST_TYPE>
+      <REFERENCE_NUMBER>SYNe.001</REFERENCE_NUMBER>
+      <LISTED_ON>2026-11-20</LISTED_ON>
+      <COMMENTS1>Crude oil tanker, IMO 9164263, flag of convenience. Vessel subject to port entry ban.</COMMENTS1>
+      <ENTITY_ALIAS>
+        <QUALITY>Good</QUALITY>
+        <ALIAS_NAME>EMBER STAR</ALIAS_NAME>
+      </ENTITY_ALIAS>
+    </ENTITY>
+    <ENTITY>
+      <DATAID>900003</DATAID>
+      <VERSIONNUM>1</VERSIONNUM>
+      <FIRST_NAME>EMBER MARITIME SERVICES LTD</FIRST_NAME>
+      <UN_LIST_TYPE>Synthetica</UN_LIST_TYPE>
+      <REFERENCE_NUMBER>SYNe.002</REFERENCE_NUMBER>
+      <LISTED_ON>2026-10-01</LISTED_ON>
+      <COMMENTS1>Shipping company operating vessels IMO 9164263 and IMO 9164264.</COMMENTS1>
+    </ENTITY>
+    <ENTITY>
+      <VERSIONNUM>1</VERSIONNUM>
+      <FIRST_NAME>NO DATAID ENTITY</FIRST_NAME>
+      <UN_LIST_TYPE>Synthetica</UN_LIST_TYPE>
+      <LISTED_ON>2026-10-01</LISTED_ON>
+    </ENTITY>
+  </ENTITIES>
+</CONSOLIDATED_LIST>

@@ -165,11 +165,15 @@ class Settings(BaseSettings):
     ofac_sdn_url: str = (
         "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML"
     )
+    # The classic sdnList schema, not CONS_ADVANCED.XML: the advanced export is a different
+    # schema, and the adapter that exists reads the classic one (D-065).
     ofac_cons_url: str = (
-        "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/"
-        "CONS_ADVANCED.XML"
+        "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONS.XML"
     )
-    uk_sanctions_url: str = "https://assets.publishing.service.gov.uk/media/UK_Sanctions_List.ods"
+    # OFSI publishes the same content as .ods and .csv; the CSV needs no spreadsheet reader.
+    uk_sanctions_url: str = (
+        "https://ofsistorage.blob.core.windows.net/publishlive/2022format/ConList.csv"
+    )
     eu_sanctions_url: str = (
         "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content"
     )

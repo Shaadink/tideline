@@ -433,3 +433,67 @@ score.
 least one factor, with the observed value and the threshold it crossed, and the check is in
 `Finding.__post_init__` rather than in a review convention. An alert a bank cannot explain to its
 regulator is a liability, not a product, so the promise is kept where it cannot be forgotten.
+
+**D-062 - A snapshot carries its own fidelity; the list id does not confer one.** An OFAC file
+downloaded from OFAC is an `OFFICIAL_REGISTER`; the same XML written by a fixture or by the demo
+generator is `SYNTHETIC` and has to say so wherever it appears (architecture rule 9). Deriving
+fidelity from the list id would have been one line shorter and would have let generated data
+inherit a government's authority, which is the exact failure the honesty rule exists to prevent.
+`fetch_snapshot` is the only function that may stamp `OFFICIAL_REGISTER`, because it is the only
+one that spoke to the publisher.
+
+**D-063 - Absence from a sanctions publication is a delisting; absence from a detector's window is
+not a withdrawal.** The two rules look contradictory and are not. A sanctions list is published
+whole, so a subject that has dropped out has been removed by the publisher and valid time ends. A
+detector sees a moving window of retained track, so a finding that stops being re-derived has only
+scrolled out of view (D-054). Each module states which world it is in: `close_absent=True` for a
+whole-list publication, `False` for a partial feed.
+
+**D-064 - A row's place in the ledger is `(assertion_id, system_from_ms)`.** The assertion id
+names the *published fact* - list, subject, programme, listing date, snapshot hash - and the
+system time names which belief about it. Two beliefs therefore share an id whenever our statement
+changed but the published fact did not, which is exactly what a delisting is. The continuity proof
+checks adjacency between beliefs rather than by id alone, and nothing anywhere assumes an id is
+unique on its own.
+
+**D-065 - Sanctions sources are configuration, and two of the defaults were pointing at formats we
+cannot read.** `ofac_cons_url` named `CONS_ADVANCED.XML`, a different schema from the classic
+`sdnList` the adapter parses, and `uk_sanctions_url` named an `.ods` spreadsheet. Both now name
+the format the adapter actually reads. The URLs stay in settings, never in code: publishers move
+their files, and that should be an environment variable rather than a release. They are unverified
+against the live publishers in this build - there is no network here - and the first real fetch
+will confirm or correct them (recorded in LIMITATIONS.md).
+
+**D-066 - Sanctions XML is parsed with defusedxml, behind a declaration guard.** Three of the five
+lists are XML from a public URL. The stdlib parser expands internal entities, so a few lines of
+file can become gigabytes of memory. `defusedxml` is now a declared dependency and does the
+parsing; on top of it `guard_xml` refuses any body that declares a doctype or an entity at all,
+because none of these publishers emit one and a file that does is either corrupt or hostile.
+
+**D-067 - The UK CSV is read by column meaning, not by column name.** OFSI has renamed and
+reordered its columns across publications, and the shipping extracts differ from the consolidated
+list. Matching a header that *contains* "imo" rather than one that equals a fixed string means a
+rename degrades into nothing; matching exactly would have produced rows with no IMO - a sanctioned
+hull with no join key - and no error anywhere. A row with no OFSI group id is rejected rather than
+given an invented key, because a key derived from a name would change the next time a name is
+tidied.
+
+**D-068 - A UN entity whose comment names two hulls gets neither.** The UN publishes no vessel
+section and no IMO field: designated ships appear as entities with the IMO number written in prose
+in `COMMENTS1`. One number is extracted; two means the entry describes a fleet, and attaching the
+designation to either hull would assert something the Security Council did not publish. Over-
+reading here is the single most damaging mistake available to this module.
+
+**D-069 - Re-publishing an unchanged list writes nothing.** Substance - what an assertion says,
+with the snapshot hash and both system times excluded - decides. A daily ingest of a list that has
+not changed therefore adds no rows, so "what changed between Tuesday and Wednesday" stays
+answerable and the ledger does not grow by a copy of itself every night. The same comparison is
+exposed as `BitemporalLedger.plan`, so a desk can review a publication before it is applied and
+the oracle can recompute it independently.
+
+**D-070 - The four bitemporal queries live in `.sql` files, parameterised.** They are reviewed by
+people who do not read Python, run unchanged against DuckDB locally and Delta on Databricks, and
+are quoted verbatim in evidence packs. A statement assembled from fragments at runtime could be
+none of those things. Query (d) joins on IMO and MMSI only: fuzzy name matching is a different
+operation with a different promise (feature M5), and a ledger join on a name would make a false
+positive look like a fact.

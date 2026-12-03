@@ -79,3 +79,11 @@ is a configuration change, not a rewrite.
 - Sanctions screening results are **decision support**. TIDELINE never asserts that a vessel or
   person *is* designated; it reports what each published list said, as at a stated time, with the
   snapshot hash that proves it.
+- The five sanctions **publication URLs are unverified against the live publishers** in this
+  build: it has no outbound network, so every adapter is proved against a SYNTHETIC fixture in the
+  publisher's real shape rather than against a real download. The URLs are settings, not code, and
+  the first live fetch confirms or corrects them (D-065).
+- Each adapter reads **one published format**. OFAC's advanced XML, OFSI's `.ods` spreadsheet and
+  any future format change are not read; the parsers fail loudly rather than silently returning
+  rows with no identifiers.
+

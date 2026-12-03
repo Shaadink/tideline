@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SYNTHETIC: a hand-written excerpt in OFAC's published sdnList schema. The *shape* is the
+  publisher's - element names, nesting, the misspelled publshInformation, the prose idType values;
+  the subjects, uids, names and IMO numbers are invented and designate nobody. A real publication
+  is fetched by tideline.reference.sanctions.snapshot.fetch_snapshot and is never committed here.
+-->
+<sdnList xmlns="http://tempuri.org/sdnList.xsd">
+  <publshInformation>
+    <Publish_Date>11/28/2026</Publish_Date>
+    <Record_Count>4</Record_Count>
+  </publshInformation>
+  <sdnEntry>
+    <uid>90001</uid>
+    <lastName>NORDIC EMBER</lastName>
+    <sdnType>Vessel</sdnType>
+    <programList>
+      <program>SYNTHETIC-EO00001</program>
+    </programList>
+    <akaList>
+      <aka>
+        <uid>1</uid>
+        <type>a.k.a.</type>
+        <category>strong</category>
+        <lastName>EMBER STAR</lastName>
+      </aka>
+      <aka>
+        <uid>2</uid>
+        <type>f.k.a.</type>
+        <category>weak</category>
+        <lastName>POLAR EMBER</lastName>
+      </aka>
+    </akaList>
+    <idList>
+      <id>
+        <uid>11</uid>
+        <idType>IMO Vessel Number</idType>
+        <idNumber>9164263</idNumber>
+      </id>
+      <id>
+        <uid>12</uid>
+        <idType>MMSI</idType>
+        <idNumber>373100100</idNumber>
+      </id>
+    </idList>
+    <vesselInfo>
+      <callSign>H3ZZ1</callSign>
+      <vesselType>Crude Oil Tanker</vesselType>
+      <vesselFlag>Panama</vesselFlag>
+      <vesselOwner>EMBER MARITIME SERVICES LTD</vesselOwner>
+      <tonnage>159000</tonnage>
+      <grossRegisteredTonnage>81000</grossRegisteredTonnage>
+    </vesselInfo>
+    <remarks>Vessel designated for synthetic test purposes only.</remarks>
+  </sdnEntry>
+  <sdnEntry>
+    <uid>90002</uid>
+    <firstName>ALEX</firstName>
+    <lastName>SAMPLEPERSON</lastName>
+    <sdnType>Individual</sdnType>
+    <programList>
+      <program>SYNTHETIC-EO00001</program>
+    </programList>
+    <dateOfBirthList>
+      <dateOfBirthItem>
+        <uid>21</uid>
+        <dateOfBirth>14 Mar 1972</dateOfBirth>
+        <mainEntry>true</mainEntry>
+      </dateOfBirthItem>
+    </dateOfBirthList>
+    <idList>
+      <id>
+        <uid>22</uid>
+        <idType>Passport</idType>
+        <idNumber>X0000001</idNumber>
+      </id>
+    </idList>
+  </sdnEntry>
+  <sdnEntry>
+    <uid>90003</uid>
+    <lastName>EMBER MARITIME SERVICES LTD</lastName>
+    <sdnType>Entity</sdnType>
+    <programList>
+      <program>SYNTHETIC-EO00002</program>
+    </programList>
+  </sdnEntry>
+  <sdnEntry>
+    <uid></uid>
+    <lastName>NO UID VESSEL</lastName>
+    <sdnType>Vessel</sdnType>
+    <programList>
+      <program>SYNTHETIC-EO00002</program>
+    </programList>
+  </sdnEntry>
+</sdnList>

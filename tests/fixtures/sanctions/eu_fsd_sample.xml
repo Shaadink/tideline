@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SYNTHETIC: a hand-written excerpt in the European Commission's FSD export shape. Element and
+  attribute names are the publisher's; the entities, reference numbers and IMO numbers are
+  invented and designate nobody.
+-->
+<export xmlns="http://eu.europa.ec/fpi/fsd/export" generationDate="2026-11-28">
+  <sanctionEntity logicalId="900001" designationDetails="Synthetic vessel designation"
+                  euReferenceNumber="EU.SYN.1">
+    <regulation regulationType="amended" publicationDate="2026-11-20"
+                entryIntoForceDate="2026-11-21" numberTitle="2026/0001" programme="SYN-MAR"/>
+    <subjectType code="vessel" classificationCode="V"/>
+    <nameAlias wholeName="NORDIC EMBER" nameLanguage="en"/>
+    <nameAlias wholeName="EMBER STAR" nameLanguage="en"/>
+    <identification identificationTypeCode="imo" number="9164263"/>
+    <identification identificationTypeCode="mmsi" number="373100100"/>
+    <identification identificationTypeCode="call_sign" number="H3ZZ1"/>
+    <vesselFlag countryIso2Code="PA" countryDescription="PANAMA"/>
+  </sanctionEntity>
+  <sanctionEntity logicalId="900002" euReferenceNumber="EU.SYN.2">
+    <regulation regulationType="new" publicationDate="2026-10-01" entryIntoForceDate="2026-10-02"
+                numberTitle="2026/0002" programme="SYN-FIN"/>
+    <subjectType code="person" classificationCode="P"/>
+    <nameAlias firstName="ALEX" lastName="SAMPLEPERSON" nameLanguage="en"/>
+    <nameAlias wholeName="A. SAMPLEPERSON" nameLanguage="en"/>
+    <birthdate birthdate="1972-03-14"/>
+    <citizenship countryIso2Code="GB"/>
+  </sanctionEntity>
+  <sanctionEntity logicalId="900003" euReferenceNumber="EU.SYN.3">
+    <regulation regulationType="new" publicationDate="2026-10-01" numberTitle="2026/0002"
+                programme="SYN-FIN"/>
+    <subjectType code="enterprise" classificationCode="E"/>
+    <nameAlias wholeName="EMBER MARITIME SERVICES LTD"/>
+  </sanctionEntity>
+  <sanctionEntity designationDetails="">
+    <regulation regulationType="new" publicationDate="2026-10-01" numberTitle="2026/0002"
+                programme="SYN-FIN"/>
+    <subjectType code="enterprise"/>
+  </sanctionEntity>
+  <sanctionEntity logicalId="900004" euReferenceNumber="EU.SYN.4">
+    <regulation regulationType="new" publicationDate="2026-10-01" numberTitle="2026/0002"
+                programme="SYN-FIN"/>
+    <subjectType code="enterprise" classificationCode="E"/>
+  </sanctionEntity>
+</export>
