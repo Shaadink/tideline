@@ -984,3 +984,79 @@ mirrored, translations load before the first render (so a right-to-left layout n
 no component contains a hard-coded English string - which is how an untranslated screen ships
 unnoticed.
 
+
+**D-134 - an identifier match is a fact; a name match is a lead.** `Decision.MATCH` is only
+reachable from an IMO basis, because an IMO names a hull for its life and a name does not. An
+exact name match, a fuzzy one and an ownership path all return `POSSIBLE_MATCH` - a lead for a
+person to resolve. A product that returned MATCH on a name would be asking a bank to freeze a
+payment on the strength of a string comparison.
+
+**D-135 - `INSUFFICIENT_DATA` is a first-class answer.** A subject we cannot screen - no
+identifier and a name too short to be a name - is never reported as CLEAR. A filed clear
+screening on a hull that was never identified is a compliance failure with a receipt, and the
+only honest answer is that we were not given enough.
+
+**D-136 - monitoring compares substance, not the answer's identity.** A result id changes
+whenever the question's timestamp changes, so diffing ids would fire an event on every run and
+the feed would be filtered out within a week. The comparison is the decision plus a digest over
+each hit's basis, subject and programme - confidence deliberately excluded, since a fuzzy score
+moving in the fourth decimal because a list was reformatted is not news. A hull designated under
+a second programme while still a MATCH reports `EVIDENCE_CHANGED`: the decision did not move and
+the substance did.
+
+**D-137 - a first screening is `NEW`, not a change.** A customer's first upload of four thousand
+hulls must not produce four thousand "changed" events. And `dry_run` exists so a policy change
+can be tried against a real book without consuming the changes it would report.
+
+**D-138 - computing changes and delivering them are separate operations.** A rescreen stores its
+answers; delivery is opt-in (`deliver: true`). A run whose webhook delivery failed can therefore
+be re-attempted without screening anything twice, which is the difference between a retry and a
+duplicate business effect.
+
+**D-139 - a ping is not subscribable.** `EventType.PING` is delivered to an active subscription
+whatever its event filter, because the customers who filter most carefully are exactly the ones
+who would otherwise never be able to test their receiver. It is addressed to an endpoint rather
+than subscribed to.
+
+**D-140 - the rate-limit cost is not a request parameter.** A plain default on a FastAPI
+dependency becomes a query parameter: `?cost=` appeared on every endpoint and would have let a
+caller charge themselves nothing. The cheap paths spend one token through the dependency; the
+batch paths call `spend()` inside the handler, after the body is parsed, charging
+`batch_cost(subjects)`. `Retry-After` is computed from the bucket's own refill rate rather than
+guessed, and `X-RateLimit-*` is sent on success as well as on refusal so a client can slow down
+before it is refused.
+
+**D-141 - `from_epoch_ms` no longer goes through the platform.** Found by the Schemathesis run: a
+caller-supplied `as_of_ms` of 2**63 produced a 500, because `datetime.fromtimestamp` delegates to
+the operating system and raises `OSError` on Windows beyond roughly the year 3000 - which also
+covers the ledger's own open-interval sentinel. It is now computed as an offset from the epoch,
+raising `TimeError` (mapped to 400) outside what a `datetime` can hold, and every millisecond
+field in the API is bounded by `SENTINEL_END_MS`. A number a caller sends must never be able to
+turn a response into a server error.
+
+**D-142 - the SIEM severity table is read case-sensitively.** `LOW` is a detection severity (4 on
+the 0-10 scale) and `low` is a risk band (3). Matching case-insensitively made a band resolve
+through the detection table and quietly report it one step more urgent than the policy says, so
+an exact match in either table wins before any case folding is tried.
+
+**D-143 - a SIEM export returns bytes, not JSON holding strings.** `POST /v1/screen/export`
+returns ndjson for ECS and one line per event for CEF and LEEF, optionally in RFC 5424 syslog
+framing, because what a log shipper wants is what it would read off a file or a socket. The
+header and extension escaping rules differ in CEF and are implemented separately: an unescaped
+pipe in a vessel name shifts every field after it, and the alert arrives in the customer's
+console carrying somebody else's severity.
+
+**D-144 - an upload is accounted for before it is useful.** `parse_csv` returns a receipt where
+offered = accepted + rejected + duplicated, asserts it balances, and names the line number and
+the reason for every row it could not read - including the earlier line a duplicate collides
+with. Thirty silently dropped hulls look exactly like thirty clean hulls.
+
+**D-145 - configuring what a tenant monitors is administration, not investigation.** Portfolios
+and webhook subscriptions need ADMIN or COMPLIANCE; screening itself is open to every read role,
+observers included, because a regulator with a read-only share is entitled to ask what a list
+said and screening changes nothing. ADMIN alone cannot screen, for the same reason it cannot
+decide a case.
+
+**D-146 - an empty screener is visible rather than absent.** A deployment that has loaded no
+designations answers CLEAR to everything, which is a dangerous thing to do quietly, so `/readyz`
+reports how many designations are loaded and which lists they came from.

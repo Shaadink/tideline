@@ -70,11 +70,11 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       `tests/unit/test_sla.py` (31), `tests/unit/test_audit_trail.py` (20),
       `tests/unit/test_inbox.py` (24), `tests/unit/test_vessel_360.py` (20),
       `tests/e2e/workbench.spec.ts` (26, Playwright/chromium)
-- [ ] **M8** Screening & Monitoring API [P0] Day 2 — REST + OpenAPI, portfolio upload, batch
+- [x] **M8** Screening & Monitoring API [P0] Day 2 — REST + OpenAPI, portfolio upload, batch
       screening, signed webhooks with retries, SIEM export formats.
-      Tests: `tests/api/test_screen.py`, `tests/api/test_portfolios.py`,
-      `tests/unit/test_webhooks.py`, `tests/unit/test_siem_export.py`,
-      `tests/api/test_schemathesis.py`
+      Tests: `tests/api/test_screen.py` (29), `tests/api/test_portfolios.py` (29),
+      `tests/unit/test_webhooks.py` (30), `tests/unit/test_siem_export.py` (32),
+      `tests/api/test_schemathesis.py` (38, generated from the published OpenAPI document)
 - [ ] **M9** Evidence & Reporting [P0] Day 2 — signed reproducible evidence packs
       (PDF + JSON + SHA-256 manifest + signature) for vessel, voyage or case; regulator export.
       Tests: `tests/unit/test_evidence_pack.py`, `tests/unit/test_evidence_sign.py`,

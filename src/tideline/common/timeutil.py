@@ -29,6 +29,9 @@ MS_PER_DAY: Final[int] = 86_400_000
 
 #: Open-ended interval marker for bitemporal rows (architecture rule 2).
 SENTINEL_END: Final[datetime] = datetime(9999, 12, 31, tzinfo=UTC)
+
+#: The epoch itself, used to convert without going through the platform's own clock library.
+EPOCH: Final[datetime] = datetime(1970, 1, 1, tzinfo=UTC)
 SENTINEL_END_MS: Final[int] = 253_402_214_400_000
 
 #: Earliest instant TIDELINE accepts for an AIS event. AIS predates this, but a position older
@@ -69,10 +72,27 @@ def to_epoch_ms(value: datetime) -> int:
 
 
 def from_epoch_ms(value: int) -> datetime:
-    """Convert epoch milliseconds to an aware UTC datetime."""
+    """Convert epoch milliseconds to an aware UTC datetime.
+
+    Computed as an offset from the epoch rather than through ``datetime.fromtimestamp``, which
+    delegates to the platform and raises ``OSError`` on Windows for instants beyond roughly the
+    year 3000 - including the ledger's own open-interval sentinel. A number a caller sent us
+    must never be able to turn a response into a 500, and a conversion whose range depends on
+    which operating system is running it is not a conversion this product can rely on.
+
+    Raises:
+        TimeError: if the instant is outside what a datetime can hold at all. The bound belongs
+            to the type, not to the platform.
+    """
     if value == SENTINEL_END_MS:
         return SENTINEL_END
-    return datetime.fromtimestamp(value / 1000.0, tz=UTC)
+    try:
+        return EPOCH + timedelta(milliseconds=value)
+    except (OverflowError, OSError, ValueError) as exc:
+        raise TimeError(
+            "this instant is outside the range a timestamp can represent",
+            epoch_ms=value,
+        ) from exc
 
 
 def is_sentinel(value: datetime | int) -> bool:

@@ -99,6 +99,36 @@ is a configuration change, not a rewrite.
   only a browser can — queue order, the self-approval explanation, right-to-left layout, keyboard
   reachability. No test drives the real API through the real UI end to end.
 
+## 4c. Screening and monitoring limitations
+
+- **The rate limiter is per replica, not distributed.** `TokenBucketLimiter.is_distributed` is
+  `False` and says so in `/readyz`: with *n* API replicas a tenant can spend up to *n* times its
+  allowance. The Valkey-backed limiter arrives with the cloud deployment. Publishing the honest
+  property beats publishing a limit the product does not enforce.
+- **Webhook secrets are stored in the database.** The signing path needs the secret, so it is
+  kept - never logged, never in `to_row()`, never echoed by an endpoint. Envelope encryption
+  under Key Vault lands in M11; the column is already sized for a wrapped secret. Until then a
+  database reader can sign deliveries as TIDELINE.
+- **Delivery is synchronous and never sleeps.** `Dispatcher.deliver` runs the retry schedule
+  within the request, so a rescreen with delivery enabled takes as long as the slowest receiver
+  allows. The queue-backed dispatcher, with attempts spread over real time via
+  `next_attempt_at_ms`, is part of the cloud deployment. Dead letters are retained in process
+  memory today, which means a restart loses the record of what failed.
+- **Monitoring is pull, not scheduled.** A rescreen happens when something asks for one - the API
+  or the chaos runner. There is no in-product scheduler yet, so "we will tell you when a hull in
+  your book is designated" currently means "ask us daily and we will tell you what changed".
+- **Ownership screening is only as good as the free ownership data.** The commercial registry is
+  one of the five paid capabilities (section 1): paths come from the free sources behind the
+  adapter, and every ownership hit is labelled a lead about a company rather than a finding about
+  a hull.
+- **A name is screened against the lists we hold, in Latin script.** There is no transliteration
+  of Cyrillic or Arabic-script names beyond what the source lists publish themselves, so a hull
+  designated only under a non-Latin spelling can be missed by a name-only screen. Every answer
+  carries the caveat naming which lists were screened.
+- **The SIEM export covers screening answers.** Alert rows have a renderer and unit tests
+  (`from_alert_row`), but no endpoint streams detections to a SIEM yet; that arrives with the
+  control tower's feed in M10.
+
 ## 5. Operational limitations
 
 - One engineer, twelve days. There is no 24/7 on-call rota: alerts route to a phone via ntfy and a

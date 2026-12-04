@@ -17,11 +17,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated, Any
 
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Header, Request, Response
 
 from tideline.api.auth import ActorResolver, Principal, credential_from_header
+from tideline.api.ratelimit import TokenBucketLimiter, Verdict
+from tideline.api.webhooks_dispatcher import Dispatcher
 from tideline.common.config import Settings, get_settings
 from tideline.common.timeutil import Clock, SystemClock
+from tideline.screening.monitor import Monitor
+from tideline.screening.screen import Screener
+from tideline.screening.store import ScreeningStore, sqlite_engine
 from tideline.workbench.cases import CaseService
 from tideline.workbench.source import MemorySource, Vessel360Source
 
@@ -35,6 +40,23 @@ class WorkbenchContext:
     source: Vessel360Source
     settings: Settings
     clock: Clock
+    screener: Screener
+    store: ScreeningStore
+    dispatcher: Dispatcher
+    limiter: TokenBucketLimiter
+
+    @property
+    def monitor(self) -> Monitor:
+        """A monitor over this context's screener and store.
+
+        Built per use rather than held: it owns no state of its own, and one built fresh cannot
+        be holding a screener from before the last list refresh.
+        """
+        return Monitor(self._screener_now(), self.store)
+
+    def _screener_now(self) -> Screener:
+        """Return the screener to answer with."""
+        return self.screener
 
     @property
     def now_ms(self) -> int:
@@ -49,6 +71,12 @@ class WorkbenchContext:
             "repository": type(self.service.repository).__name__,
             "clock": type(self.clock).__name__,
             "env": self.settings.env,
+            "screening": {
+                "designations_loaded": len(self.screener.rows),
+                "lists": list(self.screener.lists),
+                "store": type(self.store).__name__,
+                "rate_limit": self.limiter.to_row(),
+            },
         }
 
 
@@ -59,8 +87,18 @@ def build_context(
     source: Vessel360Source | None = None,
     settings: Settings | None = None,
     clock: Clock | None = None,
+    screener: Screener | None = None,
+    store: ScreeningStore | None = None,
+    dispatcher: Dispatcher | None = None,
+    limiter: TokenBucketLimiter | None = None,
 ) -> WorkbenchContext:
-    """Build a context, defaulting anything the caller did not supply."""
+    """Build a context, defaulting anything the caller did not supply.
+
+    The screening defaults are deliberately empty rather than absent: a deployment that has not
+    loaded any designations answers CLEAR to everything, which is a dangerous thing to do
+    quietly, so ``/readyz`` reports how many designations are loaded and which lists they came
+    from. An empty screener is visible; a missing one would be a 500 on the first request.
+    """
     active_clock = SystemClock() if clock is None else clock
     return WorkbenchContext(
         service=CaseService(clock=active_clock) if service is None else service,
@@ -68,6 +106,10 @@ def build_context(
         source=MemorySource() if source is None else source,
         settings=get_settings() if settings is None else settings,
         clock=active_clock,
+        screener=Screener(()) if screener is None else screener,
+        store=ScreeningStore(sqlite_engine()) if store is None else store,
+        dispatcher=Dispatcher(clock=active_clock) if dispatcher is None else dispatcher,
+        limiter=TokenBucketLimiter(clock=active_clock) if limiter is None else limiter,
     )
 
 
@@ -139,3 +181,74 @@ def moment_or_now(context: WorkbenchContext) -> Callable[[int | None], int]:
         return context.now_ms if value is None else value
 
     return resolve
+
+
+def get_screener(context: ContextDep) -> Screener:
+    """Return the screener this deployment answers from."""
+    return context.screener
+
+
+ScreenerDep = Annotated[Screener, Depends(get_screener)]
+
+
+def get_store(context: ContextDep) -> ScreeningStore:
+    """Return the screening store."""
+    return context.store
+
+
+StoreDep = Annotated[ScreeningStore, Depends(get_store)]
+
+
+def get_dispatcher(context: ContextDep) -> Dispatcher:
+    """Return the webhook dispatcher."""
+    return context.dispatcher
+
+
+DispatcherDep = Annotated[Dispatcher, Depends(get_dispatcher)]
+
+
+def get_monitor(context: ContextDep) -> Monitor:
+    """Return a monitor for this request."""
+    return context.monitor
+
+
+MonitorDep = Annotated[Monitor, Depends(get_monitor)]
+
+
+def rate_limited(context: ContextDep, principal: PrincipalDep, response: Response) -> Verdict:
+    """Spend one token of the caller's tenant allowance, and publish what is left.
+
+    It takes no cost argument on purpose. A plain default on a dependency parameter becomes a
+    query parameter in FastAPI, which would have published ``?cost=`` on every endpoint and let
+    a caller charge themselves nothing; the batch paths call :func:`spend` instead.
+
+    The headers go on the response whether the request was allowed or refused, so a client can
+    see its allowance draining and slow down rather than discovering the limit at the 429.
+
+    Raises:
+        RateLimited: if the tenant has nothing left, carrying a real ``Retry-After`` computed
+            from the bucket's own refill rate rather than a guessed constant.
+    """
+    verdict = context.limiter.require(principal.actor.tenant_id or principal.actor_id, cost=1.0)
+    response.headers.update(verdict.headers())
+    return verdict
+
+
+RateDep = Annotated[Verdict, Depends(rate_limited)]
+
+
+def spend(
+    context: WorkbenchContext, principal: Principal, response: Response, *, cost: float
+) -> Verdict:
+    """Spend *cost* tokens for a batch-sized request, from inside a handler.
+
+    A batch costs more than a single answer, and how much more is only known once the body has
+    been parsed - which is after dependencies have run. So the cheap path uses :data:`RateDep`
+    and the batch paths call this, once, before doing any work.
+
+    Raises:
+        RateLimited: if the tenant cannot afford the batch.
+    """
+    verdict = context.limiter.require(principal.actor.tenant_id or principal.actor_id, cost=cost)
+    response.headers.update(verdict.headers())
+    return verdict

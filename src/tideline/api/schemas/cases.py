@@ -16,6 +16,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from tideline.common.timeutil import SENTINEL_END_MS
 from tideline.detect.base import Severity
 from tideline.workbench.four_eyes import MIN_RATIONALE_CHARS
 from tideline.workbench.models import MAX_NOTE_CHARS, Outcome, Priority
@@ -37,8 +38,8 @@ class AlertIn(Strict):
     code: Annotated[str, Field(min_length=1, max_length=48)]
     vessel_key: Annotated[str, Field(min_length=3, max_length=64)]
     severity: Literal["INFO", "LOW", "MEDIUM", "HIGH"] = "MEDIUM"
-    window_start_ms: Annotated[int, Field(ge=0)]
-    window_end_ms: Annotated[int | None, Field(ge=0)] = None
+    window_start_ms: Annotated[int, Field(ge=0, le=SENTINEL_END_MS)]
+    window_end_ms: Annotated[int | None, Field(ge=0, le=SENTINEL_END_MS)] = None
     alert_version: Annotated[int, Field(ge=1)] = 1
     summary: Annotated[str, Field(max_length=2000)] = ""
 

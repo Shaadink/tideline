@@ -615,6 +615,7 @@ exposed two more things:
 
 **Next:** module 15 - M8 Screening & Monitoring API.
 
+
 ## Module 13 - M6 Risk Scoring & ML (Day 2)
 
 Scoring exists, and the honest version of it. `scoring/features.py` builds a 36-feature vector
@@ -685,3 +686,57 @@ What this module is really about:
 
 **Next:** module 15 - M8 Screening & Monitoring API.
 
+
+## Module 15 - M8 Screening & Monitoring API (Day 2)
+
+The commercial surface: screen a hull, screen a batch, watch a fleet, be told when something
+changes, and stream the answers into a SIEM. `src/tideline/screening/`
+(`models`, `screen`, `portfolio`, `store`, `monitor`), `src/tideline/api/`
+(`schemas/screening.py`, `routers/{screen,portfolios,webhooks}.py`, `webhooks_dispatcher.py`,
+`siem.py`, `ratelimit.py`).
+
+What this module is really about:
+
+- **A fact and a lead are different answers.** `MATCH` is only reachable from an IMO basis. An
+  exact name match, a fuzzy name and an ownership path are all `POSSIBLE_MATCH` - something for
+  a person to resolve, never a reason to freeze a payment (D-134).
+- **`INSUFFICIENT_DATA` is never reported as CLEAR.** A filed clear screening on a hull that was
+  never identified is a compliance failure with a receipt (D-135).
+- **Every answer is reproducible.** Both time axes, the policy version, which lists were
+  screened, and the caveats that apply - so "what did you know on 4 March" has an answer, and the
+  tests ask it.
+- **Monitoring compares substance, not identity.** Decision plus a digest over each hit's basis,
+  subject and programme; confidence excluded. A hull designated under a second programme while
+  still a MATCH reports `EVIDENCE_CHANGED`; a rescreen an hour later with the same hits is
+  silent; a first run is `NEW`, not four thousand changes (D-136, D-137).
+- **Computing changes and delivering them are separate.** Delivery is opt-in, so a run can be
+  re-attempted after a webhook outage without screening anything twice (D-138).
+- **Signatures cover the timestamp as well as the body**, with a five-minute replay window
+  enforced on both sides of now, a deterministic jitter-free backoff, retries only for 408/429/5xx,
+  and dead letters that are never dropped.
+- **The escaping is the product, in SIEM output.** CEF header and extension rules are implemented
+  separately and tested with `M/V PIPE|DREAM`, `draught=12.5m`, embedded newlines and a tab in a
+  LEEF value; an unescaped pipe would deliver a real alert carrying somebody else's severity.
+- **A batch is not one request's worth of work.** Per-tenant token bucket, charged per subject
+  after the body is parsed, honest about being per-replica, with a real `Retry-After` (D-140).
+
+Two live bugs the gates found rather than the author:
+
+- the Schemathesis run turned a caller-supplied `as_of_ms` of 2**63 into a 500, because
+  `datetime.fromtimestamp` delegates to the OS and raises on Windows past about the year 3000 -
+  which also covers the ledger's own sentinel. `from_epoch_ms` now computes from the epoch and
+  raises `TimeError` (400), and every millisecond field is bounded (D-141);
+- a FastAPI dependency default published `?cost=` on every endpoint, which would have let a
+  caller charge themselves nothing for a thousand-hull batch (D-140).
+
+| gate | state |
+|----|----|
+| `make lint`, `make type` | green (mypy strict, 133 files) |
+| `tests/api/test_screen.py` | 29 passed |
+| `tests/api/test_portfolios.py` | 29 passed |
+| `tests/unit/test_webhooks.py` | 30 passed |
+| `tests/unit/test_siem_export.py` | 32 passed |
+| `tests/api/test_schemathesis.py` | 38 passed (generated from the published OpenAPI document) |
+| `make test` | green, whole suite passing (3 skipped: docker-only marks) |
+
+**Next:** module 16 - M9 Evidence & Reporting.

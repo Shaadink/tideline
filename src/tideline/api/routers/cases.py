@@ -35,6 +35,7 @@ from tideline.api.schemas.cases import (
     ReasonIn,
     ResumeIn,
 )
+from tideline.common.timeutil import SENTINEL_END_MS
 from tideline.workbench.inbox import (
     OPEN_STATES,
     InboxFilter,
@@ -342,8 +343,8 @@ def vessel_360(
     service: ServiceDep,
     source: SourceDep,
     now: NowDep,
-    as_of_ms: Annotated[int | None, Query(ge=0)] = None,
-    known_at_ms: Annotated[int | None, Query(ge=0)] = None,
+    as_of_ms: Annotated[int | None, Query(ge=0, le=SENTINEL_END_MS)] = None,
+    known_at_ms: Annotated[int | None, Query(ge=0, le=SENTINEL_END_MS)] = None,
     lookback_days: Annotated[int, Query(ge=1, le=3650)] = 365,
 ) -> dict[str, Any]:
     """Return the hull screen: identity, behaviour, sanctions, risk, history and the gaps.

@@ -30,9 +30,19 @@ from fastapi.responses import JSONResponse
 
 from tideline.api.auth import ActorResolver, AuthError, static_resolver_from_env
 from tideline.api.deps import WorkbenchContext, build_context
+from tideline.api.ratelimit import RateLimited, TokenBucketLimiter
 from tideline.api.routers import cases as cases_router
+from tideline.api.routers import portfolios as portfolios_router
+from tideline.api.routers import screen as screen_router
+from tideline.api.routers import webhooks as webhooks_router
+from tideline.api.siem import SiemError
+from tideline.api.webhooks_dispatcher import Dispatcher, WebhookError
 from tideline.common.config import Settings, get_settings
 from tideline.common.errors import ConfigError, TidelineError
+from tideline.common.timeutil import TimeError
+from tideline.screening.models import ScreeningError
+from tideline.screening.screen import Screener
+from tideline.screening.store import ScreeningStore
 from tideline.workbench.cases import CaseNotFound, CaseService
 from tideline.workbench.four_eyes import FourEyesError, SelfApproval
 from tideline.workbench.models import (
@@ -52,9 +62,17 @@ STATUS_FOR: Final[dict[type[Exception], int]] = {
     PermissionDenied: status.HTTP_403_FORBIDDEN,
     SelfApproval: status.HTTP_403_FORBIDDEN,
     CaseNotFound: status.HTTP_404_NOT_FOUND,
+    portfolios_router.PortfolioNotFound: status.HTTP_404_NOT_FOUND,
+    webhooks_router.SubscriptionNotFound: status.HTTP_404_NOT_FOUND,
     InvalidTransition: status.HTTP_409_CONFLICT,
     FourEyesError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    RateLimited: status.HTTP_429_TOO_MANY_REQUESTS,
     WorkbenchError: status.HTTP_400_BAD_REQUEST,
+    # An instant a caller sent that no timestamp can hold is a bad request, not a fault here.
+    TimeError: status.HTTP_400_BAD_REQUEST,
+    ScreeningError: status.HTTP_400_BAD_REQUEST,
+    WebhookError: status.HTTP_400_BAD_REQUEST,
+    SiemError: status.HTTP_400_BAD_REQUEST,
     ConfigError: status.HTTP_500_INTERNAL_SERVER_ERROR,
 }
 
@@ -97,6 +115,10 @@ def create_app(
     source: Vessel360Source | None = None,
     settings: Settings | None = None,
     context: WorkbenchContext | None = None,
+    screener: Screener | None = None,
+    store: ScreeningStore | None = None,
+    dispatcher: Dispatcher | None = None,
+    limiter: TokenBucketLimiter | None = None,
 ) -> FastAPI:
     """Build the API.
 
@@ -107,12 +129,19 @@ def create_app(
     """
     active_settings = get_settings() if settings is None else settings
     app = FastAPI(
-        title="TIDELINE workbench API",
-        version="0.1.0",
-        summary="Cases, dispositions and hull screens for maritime sanctions investigators.",
+        title="TIDELINE API",
+        version="0.2.0",
+        summary=(
+            "Sanctions screening, portfolio monitoring, signed webhooks and the investigator "
+            "workbench for maritime risk."
+        ),
         description=(
             "Every operation names an actor and appends to a hash-chained audit trail. A "
-            "disposition needs two different people: one to propose, one to approve."
+            "disposition needs two different people: one to propose, one to approve. Every "
+            "screening answer carries both time axes - the valid time it is about and the "
+            "system time it was believed at - the policy version behind it, and the caveats "
+            "that apply, so an answer given today can be reproduced in front of an auditor "
+            "next year."
         ),
     )
     app.state.workbench = (
@@ -121,11 +150,18 @@ def create_app(
             service=service,
             source=source,
             settings=active_settings,
+            screener=screener,
+            store=store,
+            dispatcher=dispatcher,
+            limiter=limiter,
         )
         if context is None
         else context
     )
     app.include_router(cases_router.router)
+    app.include_router(screen_router.router)
+    app.include_router(portfolios_router.router)
+    app.include_router(webhooks_router.router)
 
     @app.middleware("http")
     async def attach_request_id(
@@ -158,6 +194,11 @@ def create_app(
             status_code=code,
         )
         response.headers[REQUEST_ID_HEADER] = request_id
+        if isinstance(error, RateLimited):
+            # A 429 without a Retry-After tells a client to back off by guesswork, and the
+            # guesses are either rude or useless. This one is computed from the bucket's own
+            # refill rate.
+            response.headers["Retry-After"] = str(error.retry_after_seconds)
         return response
 
     @app.get("/healthz", tags=["ops"])
