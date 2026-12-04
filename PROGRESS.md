@@ -478,3 +478,41 @@ command that could only answer questions about synthetic assertions would be a d
 feature. It follows the real lists.
 
 **Next:** the Spark image, `make up-core` fully green, then tag `day-1`.
+
+## 2026-12-04 - `make up-core` green, end to end
+
+All four core services up and healthy: Redpanda with its eight topics, SeaweedFS with its five
+buckets, Postgres, and Spark 4.0 with Delta 4.0.
+
+The object store is verified rather than assumed: a SigV4-signed PUT, GET, LIST and DELETE against
+`tideline-lake` all succeed, the body comes back byte-identical, and an unsigned request is refused
+with 403 - which is the point of leaving anonymous access out, so the pipeline fails locally the
+same way it would in Azure if it forgot to authenticate.
+
+Spark took four fixes, and every error message named something other than the cause (D-103 to
+D-105): a CRLF entrypoint blamed bash; a read-only conf directory blamed permissions on a file
+nobody had asked for; a read-only working directory blamed the artifacts path; the v1 AWS SDK blamed
+a missing class; and `SPARK_CONF_DIR` exported by the entrypoint blamed missing credentials. It now
+writes and reads a Delta table on the object store through S3A, which `make spark-check` does in ten
+seconds whenever something looks wrong (D-106).
+
+Honest about one thing the gate implies and this box cannot do: `confluent-kafka`'s native library
+is blocked by the same Application Control policy that blocks DuckDB's `httpfs`, so the live run
+publishes to an in-memory sink rather than to Redpanda (D-107). The broker is up, the topics exist,
+and the Kafka sink is what CI and the deployed worker use - but nothing here should be read as "the
+messages went to Redpanda", because locally they did not.
+
+**Day 1 gate:**
+
+| Gate item | State |
+|---|---|
+| `make up-core` green | yes - redpanda, seaweedfs, postgres, spark, all healthy |
+| live Digitraffic AIS into Bronze and Silver | yes - 1966 deliveries, 1239 rows, 0 unaccounted |
+| every alert type in `gold.vessel_alerts` | yes for all ten detectable codes; DARK_SAR needs D6 |
+| chaos s01-s05 | PASS, all three pillars |
+| bitemporal queries a-d | proved by unit tests; no CLI surface until D3 lands |
+| `make test` | green |
+| TODO / PROGRESS / DECISIONS / LIMITATIONS | current |
+
+**Next:** tag `day-1`, then Day 2 - modules 11 onwards, starting with the sanctions lists (D3),
+which is also what gives the bitemporal queries something real to answer.

@@ -716,3 +716,43 @@ logger, and this configuration prints through a `PrintLogger`, which has none - 
 anything logged crashed the process. `get_logger` binds the module name itself, so every line still
 carries one. The CLI configures logging in `main()` rather than at import: a library that configures
 the root logger when imported is a library that fights every program embedding it.
+
+**D-103 - The working tree is LF, and a test says so.** `.gitattributes` has always declared the
+repository LF and git stores it that way, but a file written on Windows by a tool that does not ask
+lands in the *working tree* as CRLF - and the working tree is what Docker bind-mounts and what
+`docker build` copies. A CRLF entrypoint fails with `/usr/bin/env: 'bash': No such file or
+directory`, which names an interpreter that does exist, so the error points away from the cause.
+`tests/unit/test_repo_structure.py::TestLineEndings` now refuses a carriage return in anything a
+container reads.
+
+**D-104 - Spark writes nowhere it does not own.** Three failures in a row, each naming something
+other than the cause. The image runs as a non-root user, so `${SPARK_HOME}/conf` is not writable:
+the entrypoint builds its configuration in `/work/conf` on the writable volume instead, copying
+what the image shipped so a value set in `spark-defaults.conf` is not lost. `WORKDIR` is `/work`
+rather than the read-only repository mount, because Spark resolves its scratch directories relative
+to the working directory and fails with `AccessDeniedException` before a job starts. And
+`SPARK_CONF_DIR` is set in the image rather than exported by the entrypoint, because a variable
+exported there belongs to PID 1 alone - a job started with `docker exec` would not see it and would
+fail with "No AWS credentials in the Hadoop configuration", which sounds like a credentials problem
+and is not.
+
+**D-105 - hadoop-aws 3.4 needs AWS SDK v2.** The image pinned `com.amazonaws:aws-java-sdk-bundle`
+1.12, which is the v1 SDK; hadoop-aws 3.4.x asks for `software.amazon.awssdk`. The symptom is
+`ClassNotFoundException: software.amazon.awssdk.auth.credentials.AwsCredentialsProvider` at job
+start. Now `software.amazon.awssdk:bundle:2.29.52`.
+
+**D-106 - `make spark-check` is a target, not a note.** A job that takes ten seconds and either
+prints two rows or says exactly what is broken earns its place: it writes a Delta table to the
+object store, reads it back, and exercises the S3A jars, the SDK major version, the generated
+credentials, the bucket and Delta in one go. Every one of those failed once while this was being
+set up. The recipe sets `MSYS_NO_PATHCONV=1`, because Git Bash rewrites arguments that look like
+absolute paths and a container path becomes `C:/Program Files/Git/opt/...` before docker sees it.
+
+**D-107 - Kafka cannot be reached from this box's Python, and the pipeline says so rather than
+pretending.** `confluent-kafka` is installed but its native library is blocked by the same Windows
+Application Control policy that blocks DuckDB's `httpfs` and uv's launcher (D-016): importing it
+fails with `ImportError: DLL load failed ... blocked by an Application Control policy`. So
+`LivePipeline` defaults to the in-memory sink locally. Redpanda itself is up and healthy with all
+eight topics created, and the Kafka sink is what CI and the deployed worker use. The honest
+statement is that the local run publishes to an in-memory sink, not to Redpanda, and the receipt
+does not claim otherwise.

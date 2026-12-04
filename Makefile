@@ -16,7 +16,7 @@ EXTRAS := dev,api,otel,kafka,ml,spark
 .PHONY: help install lint fmt type test test-unit test-fast test-chaos test-security test-api \
 	cov mutate up-core up-app up-obs up-ml down nuke ps logs ingest-live replay chaos proof \
 	oracle bootstrap contracts hooks sbom scan web-install web-build web-dev e2e load clean \
-	day-gate guard-iac
+	day-gate guard-iac spark-check
 
 help:
 	@echo "TIDELINE targets:"
@@ -103,6 +103,11 @@ ingest-live:
 
 replay:
 	$(PY) -m tideline.cli replay --source $(or $(SRC),dma) --speed $(or $(SPEED),1)
+
+# MSYS_NO_PATHCONV: Git Bash rewrites arguments that look like absolute paths, so a container
+# path becomes C:/Program Files/Git/opt/... before docker ever sees it (D-106).
+spark-check:
+	MSYS_NO_PATHCONV=1 docker exec tideline-spark /opt/spark/bin/spark-submit 	  --master "local[1]" /opt/tideline/healthcheck.py
 
 chaos:
 	$(PY) -m tideline.cli chaos --scenario $(or $(S),s01)

@@ -117,3 +117,7 @@ is a configuration change, not a rewrite.
 - **The live feed is one country.** Digitraffic covers Finnish waters, free and without a key. The
   other national feeds are wired as adapters; the global picture needs licensed satellite AIS,
   which is item 1 of the five paid capabilities.
+- **Locally, nothing is published to Kafka.** `confluent-kafka`'s native library is blocked by this
+  machine's Application Control policy (D-107), so the pipeline's topic writes go to an in-memory
+  sink. Redpanda runs and its topics exist; the Kafka sink is exercised in CI and in Azure. A local
+  run's receipt counts messages produced, not messages delivered to a broker.

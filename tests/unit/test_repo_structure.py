@@ -238,6 +238,38 @@ class TestObjectStore:
         assert "anonymous" not in names
 
 
+class TestLineEndings:
+    """Everything a container reads must be LF in the working tree, not only in git."""
+
+    def test_no_file_a_container_executes_carries_a_carriage_return(self, repo_root: Path) -> None:
+        """A CRLF shell script dies on an interpreter that does exist (D-103).
+
+        The error is `/usr/bin/env: 'bash\r': No such file or directory`, which names bash.
+        `.gitattributes` says the repository is LF and git stores it that way, but a file written
+        on Windows by a tool that does not ask lands in the working tree as CRLF - and the
+        working tree is what Docker bind-mounts and what `docker build` copies.
+        """
+        patterns = (
+            "docker/**/*.sh",
+            "docker/**/*.conf",
+            "docker/**/Dockerfile",
+            "scripts/**/*.sh",
+        )
+        offenders: list[str] = []
+        for pattern in patterns:
+            for path in sorted(repo_root.glob(pattern)):
+                if path.is_file() and b"\r" in path.read_bytes():
+                    offenders.append(str(path.relative_to(repo_root)))
+        assert offenders == [], f"CRLF in files a container reads: {offenders}"
+
+    def test_gitattributes_pins_line_endings_for_the_whole_repository(
+        self, repo_root: Path
+    ) -> None:
+        text = (repo_root / ".gitattributes").read_text(encoding="utf-8")
+        assert "* text=auto eol=lf" in text
+        assert "*.sh text eol=lf" in text
+
+
 class TestTodo:
     """TODO.md is the honest status of the build, so its shape is enforced."""
 
