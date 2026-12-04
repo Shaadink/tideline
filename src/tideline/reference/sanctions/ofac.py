@@ -34,6 +34,7 @@ from tideline.reference.sanctions.base import (
     SanctionsSnapshot,
     SubjectEntry,
     clean_text,
+    flag_code,
     guard_xml,
     parse_date_ms,
     parse_imo,
@@ -50,58 +51,13 @@ SDN_TYPES: Final[Mapping[str, SubjectType]] = {
     "aircraft": SubjectType.AIRCRAFT,
 }
 
-#: Country names OFAC uses for vessel flags, with their ISO 3166-1 alpha-2 codes. Deliberately
-#: small: it covers the flags that appear on designated hulls, and anything else stays null.
-FLAG_CODES: Final[Mapping[str, str]] = {
-    "panama": "PA",
-    "liberia": "LR",
-    "marshall islands": "MH",
-    "cook islands": "CK",
-    "comoros": "KM",
-    "gabon": "GA",
-    "palau": "PW",
-    "cameroon": "CM",
-    "tanzania": "TZ",
-    "united republic of tanzania": "TZ",
-    "sierra leone": "SL",
-    "togo": "TG",
-    "barbados": "BB",
-    "belize": "BZ",
-    "russia": "RU",
-    "russian federation": "RU",
-    "iran": "IR",
-    "iran, islamic republic of": "IR",
-    "north korea": "KP",
-    "korea, north": "KP",
-    "venezuela": "VE",
-    "syria": "SY",
-    "cuba": "CU",
-    "china": "CN",
-    "hong kong": "HK",
-    "singapore": "SG",
-    "malta": "MT",
-    "cyprus": "CY",
-    "greece": "GR",
-    "turkey": "TR",
-    "united arab emirates": "AE",
-    "india": "IN",
-    "vietnam": "VN",
-    "guyana": "GY",
-    "san marino": "SM",
-    "eswatini": "SZ",
-    "guinea-bissau": "GW",
-    "sao tome and principe": "ST",
-    "djibouti": "DJ",
-    "equatorial guinea": "GQ",
-    "honduras": "HN",
-    "mongolia": "MN",
-    "niue": "NU",
-    "saint kitts and nevis": "KN",
-    "vanuatu": "VU",
-}
-
-#: Substrings that mark an ``idType`` as an IMO number.
-IMO_ID_TYPES: Final[tuple[str, ...]] = ("imo",)
+#: Substrings that mark an ``idType`` as an IMO number. "Vessel Registration Identification" is
+#: the one that matters: it is the *only* id type the classic SDN export uses for a hull, and all
+#: 1,570 vessels in the December 2026 publication carry their IMO under it, written "IMO 7406784".
+#: Matching "imo" alone matched the value and not the type, so every designated hull reached the
+#: ledger with no IMO at all - the one join key that connects a designation to an AIS track
+#: (D-111).
+IMO_ID_TYPES: Final[tuple[str, ...]] = ("imo", "vessel registration")
 #: Substrings that mark an ``idType`` as an MMSI.
 MMSI_ID_TYPES: Final[tuple[str, ...]] = ("mmsi", "maritime mobile service")
 #: Substrings that mark an ``idType`` as a call sign.
@@ -129,14 +85,6 @@ def children(element: ElementTree.Element, name: str) -> list[ElementTree.Elemen
 def descendants(element: ElementTree.Element, name: str) -> list[ElementTree.Element]:
     """Return every descendant with this local name, at any depth."""
     return [item for item in element.iter() if local_name(item.tag) == name]
-
-
-def flag_code(name: str | None) -> str | None:
-    """Return the ISO code for a flag state name, or None when it is not one we are sure of."""
-    text = clean_text(name)
-    if text is None:
-        return None
-    return FLAG_CODES.get(text.casefold())
 
 
 class OfacAdapter(SanctionsAdapter):
@@ -248,13 +196,21 @@ class OfacAdapter(SanctionsAdapter):
         for item in descendants(element, "id"):
             kind = (child_text(item, "idType") or "").casefold()
             number = child_text(item, "idNumber")
+            # Only a value that parses is recorded: a registration id that is not an IMO number
+            # must not occupy the slot and shut out a later id that is one.
             if any(token in kind for token in IMO_ID_TYPES):
-                found.setdefault("imo", parse_imo(number))
+                self._keep(found, "imo", parse_imo(number))
             elif any(token in kind for token in MMSI_ID_TYPES):
-                found.setdefault("mmsi", parse_mmsi(number))
+                self._keep(found, "mmsi", parse_mmsi(number))
             elif any(token in kind for token in CALL_SIGN_ID_TYPES):
-                found.setdefault("call_sign", number)
-        return {key: value for key, value in found.items() if value is not None}
+                self._keep(found, "call_sign", clean_text(number))
+        return found
+
+    @staticmethod
+    def _keep(found: dict[str, Any], key: str, value: Any) -> None:
+        """Record *value* under *key* unless it is empty or the key is already filled."""
+        if value is not None:
+            found.setdefault(key, value)
 
     def _date_of_birth(self, element: ElementTree.Element) -> str | None:
         """Return the published date of birth, for a person."""

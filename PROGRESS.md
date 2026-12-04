@@ -516,3 +516,61 @@ messages went to Redpanda", because locally they did not.
 
 **Next:** tag `day-1`, then Day 2 - modules 11 onwards, starting with the sanctions lists (D3),
 which is also what gives the bitemporal queries something real to answer.
+
+## Day 2 - Thu 3 Dec 2026 (continued 4 Dec)
+
+### Module 11 - D3, the sanctions lists, against the real publishers
+
+D3 had been built in module 8 and left unticked for one reason, recorded at the time: the five
+publication URLs had never been called. They were called today. **Three of the five were wrong, and
+two of the adapters were wrong in ways no fixture could have shown.**
+
+What the publishers actually answered:
+
+| list | before | now |
+|----|----|----|
+| OFAC SDN | 200, 29.7 MB | unchanged |
+| OFAC consolidated | **200, zero bytes** | `CONSOLIDATED.XML`, 1.1 MB (D-113) |
+| UK | **409 PublicAccessNotPermitted** | FCDO UK Sanctions List, 50.6 MB (D-109) |
+| EU | **403 Forbidden** | needs the owner's portal token; idle (D-114) |
+| UN | 200, 2.2 MB | unchanged |
+
+Four bugs the live files found, each of which a test suite can be green through:
+
+1. **Every OFAC hull reached the ledger with no IMO.** All 1,570 designated vessels publish it as
+   `idType="Vessel Registration Identification"`, value `IMO 7406784`. The adapter matched the
+   string "imo" against the *type*, which never matches, so the single key that connects a
+   designation to an AIS track was absent from the largest sanctions list in the world (D-111).
+2. **The UK list reached the ledger with 17 hulls out of 930.** The new publication carries one row
+   per *name*; alias rows blank out the vessel columns and were winning the de-duplication. Rows
+   are now grouped into designations: 6,475 subjects, 693 hulls, 0 rejected, and every alias kept
+   for screening instead of being discarded (D-109).
+3. **Fifteen of seventeen UN "vessels" were shipping companies.** The UN writes IMO *company*
+   numbers in the same prose and the same shape as hull numbers. They fail the hull check digit;
+   the hulls pass it; `imo_in_text` now requires it (D-112).
+4. **The UN's own date format crashed the parse.** `parse_date_ms`'s ISO fallback built a naive
+   datetime, which `to_epoch_ms` refuses. No fixture reached that branch; the first real file hit
+   it on its first dated designation (D-108).
+
+What was built: the UK adapter reworked for the FCDO publication and its grouping; `flag_code` and
+the flag table moved to `base` and extended (D-110); `request_url` separate from `url_for` so the
+EU token goes on the request and never into a snapshot's recorded origin; `common/net.py` so one
+user agent serves the whole system and no module invents its own (D-115); and
+`tests/integration/test_live_sanctions_lists.py`, which downloads each reachable list and asserts
+what a fixture cannot - that the address still serves a publication, that every entry is accounted
+for, that designated hulls still arrive with IMO numbers, and that those numbers still pass their
+check digit.
+
+| gate | state |
+|----|----|
+| `make test` | green, 1,864 tests |
+| `pytest -m integration tests/integration/test_live_sanctions_lists.py` | 16 passed, 1 skipped (EU) |
+| `make lint`, `make type` | green (mypy strict, 98 files) |
+| four of five lists live | OFAC SDN, OFAC consolidated, UK, UN |
+
+**Owner decision needed, not blocking:** the EU list needs an account on the EU FSF portal, whose
+user id is the download token. That is a personal credential, so it is not something to create
+unattended. Everything else about the EU adapter is finished and tested; one environment variable
+turns it on.
+
+**Next:** module 12 - M3-SAR, then M6-M12 and the rest of Day 2.

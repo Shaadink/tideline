@@ -464,6 +464,11 @@ their files, and that should be an environment variable rather than a release. T
 against the live publishers in this build - there is no network here - and the first real fetch
 will confirm or correct them (recorded in LIMITATIONS.md).
 
+> **Revised 4 Dec 2026.** Both halves of this were wrong. There *is* outbound network from this
+> box, and the first real fetch corrected three of the five URLs rather than confirming them: see
+> D-109 (UK), D-113 (OFAC consolidated) and D-114 (EU). The habit of writing "unverified" in
+> LIMITATIONS is worth keeping; the habit of leaving it unverified for three days is not.
+
 **D-066 - Sanctions XML is parsed with defusedxml, behind a declaration guard.** Three of the five
 lists are XML from a public URL. The stdlib parser expands internal entities, so a few lines of
 file can become gigabytes of memory. `defusedxml` is now a declared dependency and does the
@@ -720,7 +725,8 @@ the root logger when imported is a library that fights every program embedding i
 **D-103 - The working tree is LF, and a test says so.** `.gitattributes` has always declared the
 repository LF and git stores it that way, but a file written on Windows by a tool that does not ask
 lands in the *working tree* as CRLF - and the working tree is what Docker bind-mounts and what
-`docker build` copies. A CRLF entrypoint fails with `/usr/bin/env: 'bash': No such file or
+`docker build` copies. A CRLF entrypoint fails with `/usr/bin/env: 'bash
+': No such file or
 directory`, which names an interpreter that does exist, so the error points away from the cause.
 `tests/unit/test_repo_structure.py::TestLineEndings` now refuses a carriage return in anything a
 container reads.
@@ -756,3 +762,73 @@ fails with `ImportError: DLL load failed ... blocked by an Application Control p
 eight topics created, and the Kafka sink is what CI and the deployed worker use. The honest
 statement is that the local run publishes to an in-memory sink, not to Redpanda, and the receipt
 does not claim otherwise.
+
+**D-108 - a date the UN publishes crashed every parse, and the bug was in a fallback nobody had
+exercised.** `parse_date_ms` tries a list of formats, then falls back to `date.fromisoformat`,
+built a *naive* datetime from it, and handed that to `to_epoch_ms`, which rightly refuses naive
+instants (D-009). The fallback only runs on a format the list is not expected to use, so the
+fixtures never reached it. The UN writes `LISTED_ON` as `2015-07-01T00:00:00`, so the real
+publication hit it on its first dated designation and the whole 1,008-entry parse died with
+`TimeError`. The fallback now attaches UTC. The lesson is the one this project keeps relearning: a
+branch that only real data reaches is a branch that has never been tested.
+
+**D-109 - the UK list is a different publication now, and one row is not one designation.** OFSI's
+consolidated list was retired: from 28 January 2026 the FCDO UK Sanctions List is the only UK
+source, and `ofsistorage.blob.core.windows.net` answers 409 `PublicAccessNotPermitted`. The
+replacement is a 50 MB CSV at `sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv` whose shape
+differs in a way that matters: it carries **one row per name**, not one per designation, with a
+`Name type` column saying which row is the primary name, and the alias rows leave every other
+column blank. The old parser treated a row as a designation, so of 930 published hulls it reached
+the ledger with 17 - the rest lost their IMO to an alias row that won the de-duplication. Rows are
+now grouped by the publisher's `Unique ID`; the primary name becomes the subject, every other name
+becomes an alias, and each field takes the first value any row in the group states. 6,475
+designations, 693 hulls with IMO numbers, nothing rejected. The key is `Unique ID` and not
+`OFSI Group ID`, which is blank for 3,846 rows because it only exists for subjects that were also
+on the retired list. Columns are still matched by meaning, which is why the retired shape still
+parses - there is a test for that.
+
+**D-110 - the flag-state table moved to `base` and `flag_code` accepts a code.** The UK list writes
+flags as country names ("Comoros"), some extracts write them as codes ("PA"), and the ledger stores
+a two-letter code. The table OFAC's adapter had was the only one in the system, so it moved to
+`base` and gained the eighteen names the UK list uses. Unknown names still become null rather than
+a guess: the publisher's own text is in `raw_entry` either way.
+
+**D-111 - OFAC publishes every vessel's IMO under an id type that did not match.** All 1,570
+vessels in the SDN export carry their IMO as `<idType>Vessel Registration Identification</idType>`
+with the value written `IMO 7406784`. `IMO_ID_TYPES` was `("imo",)`, which matches the *value* and
+not the *type*, so every designated hull in the largest list in the world reached the ledger with
+no IMO at all - the one key that connects a designation to an AIS track, missing, with every test
+green. Fixed by matching `vessel registration` too, and `_identifiers` no longer lets an
+unparseable id occupy a slot and shut out a later one that parses.
+
+**D-112 - an "IMO Number" in UN prose is often a company, so the check digit decides.** The UN has
+no vessel section: designated ships appear inside entity records with the IMO written in
+`COMMENTS1`. But IMO also issues **company and registered-owner numbers** in the same seven-digit
+shape, and the UN writes those the same way - "IMO Number: 5342883" on a shipping company. Fifteen
+of the seventeen numbers the adapter extracted from the December 2026 publication were companies,
+each filed as a vessel. They do not satisfy the hull check digit and the hulls do, so
+`imo_in_text` now requires `is_valid_imo`. A field explicitly labelled IMO on a vessel record is a
+different case and is still taken as published, bad check digit and all (`base.parse_imo`): the
+difference is that prose is an inference and a labelled field is a statement.
+
+**D-113 - OFAC's consolidated list is `CONSOLIDATED.XML`.** `CONS.XML` answers **200 with a
+zero-byte body**, which no status check catches and which `fetch_snapshot` only refuses because it
+refuses empty files at all. `CONSOLIDATED.XML` serves the classic `sdnList` schema the adapter
+reads; `CONS_ADVANCED.XML` is a different schema and is not used.
+
+**D-114 - the EU list needs the owner's account, so it waits.** The FSF download refuses an
+anonymous request with 403 and requires `?token=<user id of a logged-in EU FSF portal user>`.
+Creating that account is the owner's credential, which is explicitly something to stop and ask
+about rather than do unattended, so: the adapter and its tests stay as they are, the token is a
+settings field (`TIDELINE_EU_SANCTIONS_TOKEN`), `fetch_snapshot` refuses the EU list with a message
+naming what is missing before it opens a connection, and the integration test skips. **The token is
+appended to the request only, never to the URL recorded as a snapshot's origin** - a credential in
+a provenance record is a credential in every manifest, evidence pack and log line that quotes one.
+Four of the five lists are therefore live and one is configured and idle. D3 is ticked on that
+basis and LIMITATIONS says so.
+
+**D-115 - one user agent, in `common/net`.** Three modules had each written their own, which was
+three chances for one of them to carry something personal. `common.net.USER_AGENT` names the
+software and its purpose and nothing about the person running it; `request_headers()` is what
+outbound calls use. The sanctions fetcher now sends it too - every publisher here is somebody
+else's infrastructure, given away free, and the least a client owes them is to say what it is.

@@ -20,6 +20,7 @@ import pytest
 from tideline.common.licences import SourceFidelity
 from tideline.common.timeutil import SENTINEL_END_MS
 from tideline.reference.sanctions.base import (
+    ParseResult,
     SanctionsParseError,
     SanctionsSnapshot,
     parse_date_ms,
@@ -121,42 +122,97 @@ class TestOfac:
 
 
 class TestUk:
-    """The OFSI consolidated list CSV."""
+    """The FCDO UK Sanctions List CSV."""
+
+    FIXTURE = "uk_sanctions_list_sample.csv"
+
+    def parse(self, name: str | None = None) -> ParseResult:
+        """Parse one UK fixture."""
+        return UkSanctionsAdapter().parse(
+            snapshot(name or self.FIXTURE, list_id=ListId.UK_SANCTIONS)
+        )
 
     def test_the_preamble_is_skipped_and_the_header_found(self) -> None:
-        result = UkSanctionsAdapter().parse(
-            snapshot("uk_conlist_sample.csv", list_id=ListId.UK_SANCTIONS)
-        )
-        assert result.seen == 4
+        result = self.parse()
+        # Five designations in the file plus the one row that carries no key: nine rows, six
+        # outcomes, because a designation is not a row (D-109).
+        assert result.seen == 6
         assert result.unaccounted == 0
-        assert len(result.assertions) == 3
+        assert len(result.assertions) == 4
+
+    def test_the_rows_of_one_designation_become_one_subject(self) -> None:
+        result = self.parse()
+        keys = [item.subject_key for item in result.assertions]
+        assert keys.count("uk:SYN0001") == 1
 
     def test_a_ship_keeps_its_imo_and_its_publisher_key(self) -> None:
-        result = UkSanctionsAdapter().parse(
-            snapshot("uk_conlist_sample.csv", list_id=ListId.UK_SANCTIONS)
-        )
+        result = self.parse()
+        ship = next(item for item in result.assertions if item.subject_key == "uk:SYN0001")
+        assert ship.subject_type is SubjectType.VESSEL
+        assert ship.subject_name == "NORDIC EMBER"
+        assert ship.imo == 9164263, "the publisher writes it as 'IMO9164263'"
+        assert ship.flag == "PA", "published as 'Panama'"
+        assert ship.measure is Measure.VESSEL_BLOCKING
+        assert ship.programme == "Synthetic Regime"
+        assert ship.valid_from_ms == parse_date_ms("28/11/2026")
+
+    def test_the_identifiers_are_taken_from_whichever_row_states_them(self) -> None:
+        # The alias rows leave the vessel columns blank. A parser that read only the row it
+        # picked would lose the IMO of nine designated hulls in ten.
+        result = self.parse()
+        ship = next(item for item in result.assertions if item.subject_key == "uk:SYN0001")
+        assert ship.imo == 9164263
+        assert ship.remarks == "Synthetic statement of reasons."
+
+    def test_every_other_name_becomes_an_alias(self) -> None:
+        # Screening against a list that kept only the primary name screens against a tenth of
+        # what the publisher said.
+        result = self.parse()
+        ship = next(item for item in result.assertions if item.subject_key == "uk:SYN0001")
+        assert ship.subject_name == "NORDIC EMBER"
+        cyrillic = "\u042d\u041c\u0411\u0415\u0420"  # the non-Latin rendering the row carries
+        assert set(ship.subject_aliases) == {"EMBER NORD", "NORDIC AMBER", cyrillic}
+        assert "NORDIC EMBER" not in ship.subject_aliases
+
+    def test_the_primary_name_wins_over_a_variation_of_it(self) -> None:
+        result = self.parse()
+        person = next(item for item in result.assertions if item.subject_key == "uk:SYN0002")
+        assert person.subject_name == "SAMPLEPERSON ALEX"
+        assert person.subject_aliases == ("SAMPLEPERSON ALEKS",)
+        assert person.date_of_birth == "14/03/1972"
+
+    def test_the_unique_id_is_the_key_not_the_ofsi_group_id(self) -> None:
+        # OFSI group ids exist only for subjects that were also on the retired consolidated
+        # list: they are blank for 3,846 rows of the December 2026 publication.
+        result = self.parse()
+        keys = {item.subject_key for item in result.assertions}
+        assert "uk:SYN0003" in keys
+        assert "uk:9001" not in keys
+
+    def test_a_row_with_no_publisher_key_is_rejected_not_invented(self) -> None:
+        # Without the publisher's own key there is nothing stable to join tomorrow's
+        # publication on.
+        result = self.parse()
+        assert [item.reason for item in result.rejected] == [
+            "missing_group_id",
+            "missing_name",
+        ]
+
+    def test_a_designation_with_no_name_anywhere_is_rejected(self) -> None:
+        result = self.parse()
+        rejected = next(item for item in result.rejected if item.reason == "missing_name")
+        assert "SYN0005" in rejected.detail
+
+    def test_the_retired_ofsi_shape_still_parses(self) -> None:
+        # Columns are matched by meaning, not by name, so the shape OFSI published until
+        # January 2026 still reads. This is the test that would have caught the rename.
+        result = self.parse("uk_conlist_sample.csv")
+        assert result.unaccounted == 0
         ship = next(item for item in result.assertions if item.subject_type is SubjectType.VESSEL)
         assert ship.subject_key == "uk:UK9001"
         assert ship.imo == 9164263
         assert ship.mmsi == 373100100
         assert ship.flag == "PA"
-        assert ship.programme == "Synthetic Regime"
-        assert ship.valid_from_ms == parse_date_ms("28/11/2026")
-
-    def test_a_row_with_no_publisher_key_is_rejected_not_invented(self) -> None:
-        # Without OFSI's own key there is nothing stable to join tomorrow's publication on.
-        result = UkSanctionsAdapter().parse(
-            snapshot("uk_conlist_sample.csv", list_id=ListId.UK_SANCTIONS)
-        )
-        assert [item.reason for item in result.rejected] == ["missing_group_id"]
-
-    def test_the_name_columns_are_assembled_in_publisher_order(self) -> None:
-        result = UkSanctionsAdapter().parse(
-            snapshot("uk_conlist_sample.csv", list_id=ListId.UK_SANCTIONS)
-        )
-        person = next(item for item in result.assertions if item.subject_type is SubjectType.PERSON)
-        assert person.subject_name == "SAMPLEPERSON ALEX"
-        assert person.date_of_birth == "14/03/1972"
 
     def test_a_file_with_no_header_is_rejected_whole(self) -> None:
         body = b"nothing,useful\n1,2\n"

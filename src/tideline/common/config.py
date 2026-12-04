@@ -167,18 +167,22 @@ class Settings(BaseSettings):
     ofac_sdn_url: str = (
         "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML"
     )
-    # The classic sdnList schema, not CONS_ADVANCED.XML: the advanced export is a different
-    # schema, and the adapter that exists reads the classic one (D-065).
-    ofac_cons_url: str = (
-        "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONS.XML"
-    )
-    # OFSI publishes the same content as .ods and .csv; the CSV needs no spreadsheet reader.
-    uk_sanctions_url: str = (
-        "https://ofsistorage.blob.core.windows.net/publishlive/2022format/ConList.csv"
-    )
+    # CONSOLIDATED.XML, not CONS.XML: CONS.XML answers 200 with a zero-byte body, which no
+    # status check catches. The classic sdnList schema, not CONS_ADVANCED.XML: the advanced
+    # export is a different schema, and the adapter that exists reads the classic one (D-113).
+    ofac_cons_url: str = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONSOLIDATED.XML"
+    # The FCDO UK Sanctions List, which from 28 January 2026 is the only UK source: OFSI's
+    # consolidated list was retired and its storage account now refuses public access (D-109).
+    uk_sanctions_url: str = "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv"
+    # The EU FSF download refuses an anonymous request: it needs ?token=<portal user id>, which
+    # means an account on the EU FSF portal. That is the owner's credential, not this build's, so
+    # the URL stays as published and the adapter stays unfetched until a token is configured
+    # (D-114, LIMITATIONS).
     eu_sanctions_url: str = (
         "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content"
     )
+    #: Token for ``eu_sanctions_url``. Empty means the EU list cannot be downloaded (D-114).
+    eu_sanctions_token: SecretStr = SecretStr("")
     un_sanctions_url: str = "https://scsanctions.un.org/resources/xml/en/consolidated.xml"
     wikidata_sparql: str = "https://query.wikidata.org/sparql"
     # Free marine model output, no key and no registration; attribution required (see

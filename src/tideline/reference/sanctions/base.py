@@ -387,9 +387,13 @@ def parse_date_ms(value: str | None) -> int | None:
             continue
         return to_epoch_ms(parsed)
     try:
-        return to_epoch_ms(datetime.combine(date.fromisoformat(text[:10]), datetime.min.time()))
+        parsed_date = date.fromisoformat(text[:10])
     except ValueError:
         return None
+    # tzinfo matters: ``datetime.combine`` produces a naive instant, and ``to_epoch_ms`` refuses
+    # one. The UN list states its dates as "2015-07-01T00:00:00", so without this the whole
+    # publication fails on its first dated designation (D-108).
+    return to_epoch_ms(datetime.combine(parsed_date, datetime.min.time(), tzinfo=UTC))
 
 
 def guard_xml(body: bytes) -> None:
@@ -447,6 +451,96 @@ def parse_mmsi(value: Any) -> int | None:
         return None
     number = int(digits)
     return number if 1 <= number <= 999_999_999 else None
+
+
+#: Flag-state names the published lists use, with their ISO 3166-1 alpha-2 codes. The
+#: ledger stores a code, not a country name, so a name that is not in here stays null
+#: rather than being guessed at; the publisher's own text is kept in ``raw_entry``
+#: either way. Deliberately small: it covers the flags that actually appear on
+#: designated hulls in OFAC's and the UK's publications (D-110).
+FLAG_CODES: Final[Mapping[str, str]] = {
+    "panama": "PA",
+    "liberia": "LR",
+    "marshall islands": "MH",
+    "cook islands": "CK",
+    "comoros": "KM",
+    "gabon": "GA",
+    "palau": "PW",
+    "cameroon": "CM",
+    "tanzania": "TZ",
+    "united republic of tanzania": "TZ",
+    "sierra leone": "SL",
+    "togo": "TG",
+    "barbados": "BB",
+    "belize": "BZ",
+    "russia": "RU",
+    "russian federation": "RU",
+    "iran": "IR",
+    "iran, islamic republic of": "IR",
+    "north korea": "KP",
+    "korea, north": "KP",
+    "venezuela": "VE",
+    "syria": "SY",
+    "cuba": "CU",
+    "china": "CN",
+    "hong kong": "HK",
+    "singapore": "SG",
+    "malta": "MT",
+    "cyprus": "CY",
+    "greece": "GR",
+    "turkey": "TR",
+    "united arab emirates": "AE",
+    "india": "IN",
+    "vietnam": "VN",
+    "guyana": "GY",
+    "san marino": "SM",
+    "eswatini": "SZ",
+    "guinea-bissau": "GW",
+    "sao tome and principe": "ST",
+    "djibouti": "DJ",
+    "equatorial guinea": "GQ",
+    "honduras": "HN",
+    "mongolia": "MN",
+    "niue": "NU",
+    "saint kitts and nevis": "KN",
+    "vanuatu": "VU",
+    "south korea": "KR",
+    "korea, south": "KR",
+    "st kitts and nevis": "KN",
+    "cambodia": "KH",
+    "dominica": "DM",
+    "antigua and barbuda": "AG",
+    "thailand": "TH",
+    "kiribati": "KI",
+    "japan": "JP",
+    "italy": "IT",
+    "the gambia": "GM",
+    "gambia": "GM",
+    "philippines": "PH",
+    "malaysia": "MY",
+    "guinea": "GN",
+    "oman": "OM",
+    "norway": "NO",
+    "mozambique": "MZ",
+    "st vincent": "VC",
+    "saint vincent and the grenadines": "VC",
+    "sri lanka": "LK",
+}
+
+
+def flag_code(name: str | None) -> str | None:
+    """Return the ISO code for a flag state, or None when the value is not one we are sure of.
+
+    Takes either a country name or a code the publisher already wrote as one: some UK extracts
+    carry "PA" where others carry "Panama", and a cell that is already an alpha-2 code needs no
+    lookup. Anything else stays null rather than being guessed at.
+    """
+    text = clean_text(name)
+    if text is None:
+        return None
+    if len(text) == 2 and text.isalpha():
+        return text.upper()
+    return FLAG_CODES.get(text.casefold())
 
 
 def unique(values: Sequence[str | None]) -> tuple[str, ...]:

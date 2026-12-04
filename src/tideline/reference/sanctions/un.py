@@ -24,6 +24,7 @@ from xml.etree import ElementTree
 
 from defusedxml.ElementTree import fromstring as parse_xml
 
+from tideline.entity.imo_checksum import is_valid_imo
 from tideline.reference.sanctions.base import (
     RejectedEntry,
     SanctionsAdapter,
@@ -62,17 +63,28 @@ def mentions_vessel(text: str | None) -> bool:
 
 
 def imo_in_text(text: str | None) -> int | None:
-    """Return the IMO number written in free text, or None when there is not exactly one.
+    """Return the hull IMO number written in free text, or None when there is not exactly one.
 
     Two different numbers in one comment means the entry describes a fleet, and picking either
     would assert a designation about a hull the UN did not name.
+
+    The check digit decides whether the number is a hull at all. IMO also issues **company and
+    registered-owner numbers** in the same seven-digit shape, and the UN writes them in the same
+    sentence - "IMO Number: 5342883" on an entry for a shipping company. They do not satisfy the
+    hull check digit, and in the December 2026 publication every one of the fifteen numbers that
+    failed it belonged to a company rather than a ship. Reading one as a hull would file a
+    designation against whatever vessel happens to carry that number and make a screening hit
+    resolve to the wrong kind of subject, so prose is believed here only when it checks out
+    (D-112). A field explicitly labelled IMO on a vessel record is a different case and is still
+    taken as published; see ``base.parse_imo``.
     """
     if not text:
         return None
     found = {match.group(1) for match in IMO_PATTERN.finditer(text)}
     if len(found) != 1:
         return None
-    return parse_imo(found.pop())
+    number = parse_imo(found.pop())
+    return number if is_valid_imo(number) else None
 
 
 class UnSanctionsAdapter(SanctionsAdapter):

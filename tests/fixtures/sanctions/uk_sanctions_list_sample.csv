@@ -1,0 +1,11 @@
+Report Date: SYNTHETIC - hand-written excerpt in the FCDO UK Sanctions List CSV shape. Subjects are invented.
+Last Updated,Unique ID,OFSI Group ID,UN Reference Number,Name 6,Name 1,Name 2,Name 3,Name 4,Name 5,Name type,Alias strength,Title,Name non-latin script,Non-latin script type,Non-latin script language,Regime Name,Designation Type,Designation source,Sanctions Imposed,Other Information,UK Statement of Reasons,Date Designated,D.O.B,Nationality(/ies),IMO number,Current owner/operator (s),Current believed flag of ship,Type of ship,Tonnage of ship
+28/11/2026,SYN0001,9001,,NORDIC EMBER,,,,,,Primary name,,,,,,Synthetic Regime,Ship,UK,Prohibition of port entry,Synthetic designation for test purposes.,Synthetic statement of reasons.,28/11/2026,,,IMO9164263,Ember Maritime Services Ltd,Panama,Crude Oil Tanker,52000
+28/11/2026,SYN0001,9001,,EMBER NORD,,,,,,Primary Name Variation,Strong,,,,,Synthetic Regime,Ship,UK,,,,28/11/2026,,,,,,,
+28/11/2026,SYN0001,9001,,NORDIC AMBER,,,,,,Alias,Weak,,ЭМБЕР,Cyrillic,Russian,Synthetic Regime,Ship,UK,,,,28/11/2026,,,,,,,
+28/11/2026,SYN0002,9002,,SAMPLEPERSON,ALEX,,,,,Primary name,,Mr,,,,Synthetic Regime,Individual,UK,Asset freeze,Synthetic designation for test purposes.,Synthetic statement of reasons.,14/09/2026,14/03/1972,GB,,,,,
+28/11/2026,SYN0002,9002,,SAMPLEPERSON,ALEKS,,,,,Alias,Strong,,,,,Synthetic Regime,Individual,UK,,,,14/09/2026,,,,,,,
+01/10/2026,SYN0003,,,EMBER MARITIME SERVICES LTD,,,,,,Primary name,,,,,,Synthetic Regime,Entity,UK,Asset freeze,Synthetic designation for test purposes.,Synthetic statement of reasons.,01/10/2026,,,,,,,
+28/11/2026,SYN0004,,,SECOND EMBER,,,,,,Primary name,,,,,,Synthetic Regime,Ship,UN,Prohibition of port entry,Synthetic designation for test purposes.,,28/11/2026,,,9164275,,PA,Crude Oil Tanker,
+28/11/2026,,,,NO UNIQUE ID VESSEL,,,,,,Primary name,,,,,,Synthetic Regime,Ship,UK,Prohibition of port entry,Row with no publisher key.,,28/11/2026,,,9164287,,,Crude Oil Tanker,
+28/11/2026,SYN0005,,,,,,,,,Primary name,,,,,,Synthetic Regime,Entity,UK,Asset freeze,Designation whose rows carry no name at all.,,28/11/2026,,,,,,,

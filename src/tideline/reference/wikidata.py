@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from tideline.common.errors import AdapterError
 from tideline.common.licences import SourceFidelity, source_for
+from tideline.common.net import USER_AGENT as NETWORK_USER_AGENT
 from tideline.entity.graph import Edge, EdgeKind, EntityGraph, Node, NodeKind
 from tideline.entity.imo_checksum import is_valid_imo
 
@@ -47,8 +48,9 @@ if TYPE_CHECKING:  # pragma: no cover - imported for typing only
 #: Wikidata is a lead strong enough to walk and not strong enough to assert.
 WIKIDATA_CONFIDENCE: Final[float] = 0.6
 
-#: Sent as the ``User-Agent``. Generic on purpose: no operator name, no address, no instance id.
-USER_AGENT: Final[str] = "TIDELINE/0.1 (maritime sanctions risk research; automated query)"
+#: Sent as the ``User-Agent``, from ``common.net``. Generic on purpose: no operator name, no
+#: address, no instance id. Wikidata's user-agent policy requires a client to identify itself.
+USER_AGENT: Final[str] = NETWORK_USER_AGENT
 
 #: The most IMO numbers one request asks about. Keeps the query inside the public endpoint's
 #: one-minute execution limit.

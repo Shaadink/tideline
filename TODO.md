@@ -101,8 +101,12 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       `tests/unit/test_live_feed.py`, `tests/unit/test_pipeline.py`,
       `tests/unit/test_cli.py::TestIngestLive`, `tests/unit/test_cli.py::TestReplay`,
       `tests/integration/test_live_digitraffic.py`
-- [ ] **D3** Sanctions lists [P0] Day 1 — OFAC SDN + consolidated, UK, EU, UN; hashed snapshots.
-      Tests: `tests/unit/test_sanctions_adapters.py`, `tests/unit/test_snapshot.py`
+- [x] **D3** Sanctions lists [P0] Day 1 — OFAC SDN + consolidated, UK, EU, UN; hashed snapshots.
+      Four of the five lists are fetched live from their publishers and parsed; the EU's download
+      needs a token from an account on the EU FSF portal, which is the owner's credential, so that
+      one list is configured and idle (D-114, LIMITATIONS).
+      Tests: `tests/unit/test_sanctions_adapters.py`, `tests/unit/test_sanctions_snapshot.py`,
+      `tests/integration/test_live_sanctions_lists.py`
 - [x] **D4** Ports, zones, H3 [P0] Day 1 — UN/LOCODE, World Port Index, EEZ/zones pre-tessellated
       to H3; corridor presets. Tests: `tests/unit/test_ports.py`, `tests/unit/test_zones_h3.py`,
       `tests/unit/test_geo.py`

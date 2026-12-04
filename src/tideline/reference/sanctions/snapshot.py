@@ -27,6 +27,7 @@ from tideline.common.config import Settings, get_settings
 from tideline.common.errors import TidelineError
 from tideline.common.hashing import hash_chain, verify_hash_chain
 from tideline.common.licences import SourceFidelity
+from tideline.common.net import request_headers
 from tideline.common.timeutil import Clock, SystemClock
 from tideline.reference.sanctions.base import SanctionsAdapter, SanctionsSnapshot
 from tideline.reference.sanctions.eu import EuSanctionsAdapter
@@ -77,16 +78,50 @@ def adapter_for(list_id: ListId) -> SanctionsAdapter:
 
 
 def url_for(list_id: ListId, *, settings: Settings | None = None) -> str:
-    """Return the configured publication URL for a list.
+    """Return the configured publication URL for a list, as published and without any credential.
 
     The URLs are configuration, never code: publishers move their files, and a hard-coded URL
-    would make that a release rather than an environment variable.
+    would make that a release rather than an environment variable. This is where that bites -
+    three of the five URLs this project shipped with had moved or closed by December 2026 (D-109,
+    D-113, D-114).
+
+    This is the URL that gets recorded as a snapshot's origin, so it is deliberately the clean
+    one: see :func:`request_url` for the one that carries a token.
+
+    Raises:
+        SnapshotError: if no URL is configured for this list.
     """
     resolved = get_settings() if settings is None else settings
     value = getattr(resolved, URL_SETTINGS[list_id], "")
     if not value:
         raise SnapshotError("no URL configured for this list", list_id=str(list_id))
     return str(value)
+
+
+def request_url(list_id: ListId, *, settings: Settings | None = None) -> str:
+    """Return the URL to actually request, with whatever credential the publisher demands.
+
+    The EU is the one list of the five that is not anonymously downloadable: the FSF download
+    refuses a request with no ``token``, and the token is the user id of an account on the EU FSF
+    portal. A credential does not belong in a stored provenance record, so it is added here, to
+    the request alone, and never to the origin a snapshot carries (D-114).
+
+    Raises:
+        SnapshotError: if the list needs a token and none is configured.
+    """
+    resolved = get_settings() if settings is None else settings
+    url = url_for(list_id, settings=resolved)
+    if list_id is not ListId.EU_SANCTIONS:
+        return url
+    token = resolved.eu_sanctions_token.get_secret_value().strip()
+    if not token:
+        raise SnapshotError(
+            "the EU list needs TIDELINE_EU_SANCTIONS_TOKEN: the FSF download refuses an "
+            "anonymous request, and the token is the user id of an EU FSF portal account",
+            list_id=str(list_id),
+            url=url,
+        )
+    return f"{url}{'&' if '?' in url else '?'}token={token}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -265,12 +300,14 @@ def fetch_snapshot(
     """
     resolved_clock = SystemClock() if clock is None else clock
     url = url_for(list_id, settings=settings)
+    # The token, if this list needs one, goes on the request and not on the record of it.
+    requested = request_url(list_id, settings=settings)
     owns_client = client is None
     http = (
         httpx.Client(timeout=timeout_seconds, follow_redirects=True) if client is None else client
     )
     try:
-        response = http.get(url)
+        response = http.get(requested, headers=request_headers())
         response.raise_for_status()
         body = response.content
     except httpx.HTTPError as exc:

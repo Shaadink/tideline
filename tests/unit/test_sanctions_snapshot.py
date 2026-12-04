@@ -17,8 +17,10 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tideline.common.config import Settings
 from tideline.common.errors import ProofFailure
 from tideline.common.licences import SourceFidelity
+from tideline.common.net import USER_AGENT
 from tideline.common.timeutil import FixedClock, from_epoch_ms
 from tideline.reference.sanctions.base import SanctionsSnapshot
 from tideline.reference.sanctions.models import ListId
@@ -28,6 +30,7 @@ from tideline.reference.sanctions.snapshot import (
     SnapshotStore,
     adapter_for,
     fetch_snapshot,
+    request_url,
     url_for,
 )
 from tideline.reference.sanctions.uk import UkSanctionsAdapter
@@ -195,8 +198,24 @@ class TestFetching:
         client = self._client(lambda request: httpx.Response(503))
         with pytest.raises(SnapshotError, match="could not fetch"):
             fetch_snapshot(
-                ListId.EU_SANCTIONS, client=client, clock=FixedClock(from_epoch_ms(FETCHED_MS))
+                ListId.OFAC_CONS, client=client, clock=FixedClock(from_epoch_ms(FETCHED_MS))
             )
+
+    def test_this_client_says_what_it_is(self) -> None:
+        # Every one of these publishers is somebody else's infrastructure, given away free.
+        seen: dict[str, str] = {}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.update({key.lower(): value for key, value in request.headers.items()})
+            return httpx.Response(200, content=BODY)
+
+        fetch_snapshot(
+            ListId.UN_SANCTIONS,
+            client=self._client(handler),
+            clock=FixedClock(from_epoch_ms(FETCHED_MS)),
+        )
+        assert seen["user-agent"] == USER_AGENT
+        assert "@" not in USER_AGENT, "a user agent is not a place for anybody's identity"
 
     def test_an_empty_file_is_refused(self) -> None:
         # A publisher answering 200 with nothing would otherwise delist their entire list.
@@ -217,6 +236,48 @@ class TestFetching:
                 store=store,
             )
         assert store.entries() == ()
+
+
+class TestTheListThatNeedsACredential:
+    """The EU FSF download, which refuses an anonymous request (D-114)."""
+
+    def test_without_a_token_the_fetch_refuses_before_it_connects(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:  # pragma: no cover - never called
+            raise AssertionError("no request should be made without a token")
+
+        with pytest.raises(SnapshotError, match="TIDELINE_EU_SANCTIONS_TOKEN"):
+            fetch_snapshot(
+                ListId.EU_SANCTIONS,
+                client=httpx.Client(transport=httpx.MockTransport(handler)),
+                clock=FixedClock(from_epoch_ms(FETCHED_MS)),
+            )
+
+    def test_the_token_goes_on_the_request_and_never_on_the_record(self) -> None:
+        # A credential written into a snapshot's origin is a credential in every manifest, every
+        # evidence pack and every log line that quotes one.
+        settings = Settings(eu_sanctions_token="portal-user-id")
+        requested: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            requested.append(str(request.url))
+            return httpx.Response(200, content=BODY)
+
+        fetched = fetch_snapshot(
+            ListId.EU_SANCTIONS,
+            client=httpx.Client(transport=httpx.MockTransport(handler)),
+            clock=FixedClock(from_epoch_ms(FETCHED_MS)),
+            settings=settings,
+        )
+        assert "token=portal-user-id" in requested[0]
+        assert "token" not in fetched.origin
+        assert fetched.origin == url_for(ListId.EU_SANCTIONS, settings=settings)
+
+    def test_no_other_list_is_given_a_token(self) -> None:
+        settings = Settings(eu_sanctions_token="portal-user-id")
+        for list_id in ListId:
+            if list_id is ListId.EU_SANCTIONS:
+                continue
+            assert request_url(list_id, settings=settings) == url_for(list_id, settings=settings)
 
 
 class TestWiring:

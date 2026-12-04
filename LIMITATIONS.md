@@ -79,13 +79,16 @@ is a configuration change, not a rewrite.
 - Sanctions screening results are **decision support**. TIDELINE never asserts that a vessel or
   person *is* designated; it reports what each published list said, as at a stated time, with the
   snapshot hash that proves it.
-- The five sanctions **publication URLs are unverified against the live publishers** in this
-  build: it has no outbound network, so every adapter is proved against a SYNTHETIC fixture in the
-  publisher's real shape rather than against a real download. The URLs are settings, not code, and
-  the first live fetch confirms or corrects them (D-065).
-- Each adapter reads **one published format**. OFAC's advanced XML, OFSI's `.ods` spreadsheet and
-  any future format change are not read; the parsers fail loudly rather than silently returning
-  rows with no identifiers.
+- The sanctions **publication URLs are now verified against the live publishers**, and three of
+  the five had to be corrected to get there (D-109, D-113, D-114). `make test` still proves the
+  adapters against SYNTHETIC fixtures in each publisher's real shape, because a unit suite must
+  not depend on five governments' uptime;
+  `pytest -m integration tests/integration/test_live_sanctions_lists.py` is what checks the
+  publishers themselves, and it is the only thing that can.
+- Each adapter reads **one published format**. OFAC's advanced XML, the retired OFSI `.ods`
+  spreadsheet and any future format change are not read; the parsers fail loudly rather than
+  silently returning rows with no identifiers. The UK parser matches columns by meaning, so it
+  reads both the current FCDO publication and the retired OFSI shape.
 - **Port state control coverage is below what the authorities publish.** Paris MoU and Tokyo MoU
   release detention records as search pages and monthly PDFs rather than a machine-readable feed,
   so the package ships a SYNTHETIC dataset for tests and the demo and reads a real export only
@@ -121,3 +124,10 @@ is a configuration change, not a rewrite.
   machine's Application Control policy (D-107), so the pipeline's topic writes go to an in-memory
   sink. Redpanda runs and its topics exist; the Kafka sink is exercised in CI and in Azure. A local
   run's receipt counts messages produced, not messages delivered to a broker.
+- **The EU sanctions list is configured but not fetched.** The EU FSF download refuses an
+  anonymous request: it needs `?token=<user id of a logged-in EU FSF portal user>`, and creating
+  that account is the owner's credential to create, not this build's (D-114). The adapter, its
+  parser and its tests are real and complete; set `TIDELINE_EU_SANCTIONS_TOKEN` and the list joins
+  the other four with no code change. Until then TIDELINE screens against OFAC SDN, OFAC
+  consolidated, the UK Sanctions List and the UN consolidated list - four of five - and an EU-only
+  designation would be missed. Anything that reports coverage says which lists were loaded.

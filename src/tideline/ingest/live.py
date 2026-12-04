@@ -35,6 +35,7 @@ if TYPE_CHECKING:  # pragma: no cover - import cycle only matters to the type ch
 from tideline.common.config import Settings, get_settings
 from tideline.common.errors import AdapterError
 from tideline.common.logging import get_logger
+from tideline.common.net import USER_AGENT as NETWORK_USER_AGENT
 from tideline.common.timeutil import Clock, SystemClock
 from tideline.detect.dark_gap import OutageWindow
 from tideline.ingest.adapters.base import FeedHealth
@@ -42,10 +43,11 @@ from tideline.ingest.adapters.digitraffic import DigitrafficAdapter
 from tideline.ingest.envelope import RawDelivery
 from tideline.streaming.pipeline import BatchOutcome, LivePipeline, PipelineReceipt
 
-#: Identifies this client to the services it calls. Digitraffic asks every automated caller to send
-#: a ``Digitraffic-User`` header so it can contact a misbehaving client. It names the software and
+#: Identifies this client to the services it calls, from ``common.net`` so every outbound request
+#: in the system says the same thing. Digitraffic asks every automated caller to send a
+#: ``Digitraffic-User`` header so it can contact a misbehaving client. It names the software and
 #: nothing about the person running it: a user agent is not a place for anybody's identity.
-USER_AGENT: Final[str] = "TIDELINE/0.1 (maritime sanctions risk research; automated client)"
+USER_AGENT: Final[str] = NETWORK_USER_AGENT
 
 #: Seconds between polls. The snapshot is refreshed about every few seconds and a vessel reports at
 #: most every couple of seconds, so 30 s loses nothing a risk product uses while keeping the load
