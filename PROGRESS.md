@@ -447,3 +447,34 @@ and that is the next piece of the gate.
 
 **Next:** chaos s01-s05 with the three-pillar proof, the four bitemporal queries, the Spark image
 build, then tag `day-1`.
+
+## 2026-12-04 - the gate's own test, and the three pillars
+
+`tests/unit/test_every_code_reaches_gold.py` is the Day 1 gate turned into a permanent check.
+For each of the ten codes a synthetic hull behaves the way the rule describes, the deliveries go
+through the real pipeline, and the test asserts the code stands in `gold.vessel_alerts`. Then all
+ten behave at once in one pipeline, as a live worker would meet them. The tracks are built from
+`rules.yaml` at coordinates checked against the bundled reference data - a berth inside Rotterdam,
+the Black Sea risk corridor with no port within thirty kilometres, and mid-Atlantic in no zone at
+all - because a fixture that drifted into a port polygon would pass for the wrong reason.
+
+It is the test that found the hole in D-098, which is the argument for writing it.
+
+DARK_SAR is named as not yet possible rather than quietly missing: it needs Sentinel-1 scenes
+(feature D6, Day 2), and the covering test fails the day a code is added with no behaviour behind
+it.
+
+Two fixtures were wrong before they were right, and both were worth knowing: the draught rule
+measures its interval between the two differing readings rather than across the track, and a dark
+window cites the threshold it crossed rather than a rule version, because the streaming lifecycle
+publishes it and not the engine.
+
+**Chaos s01-s05: PASS, all three pillars.** 0 unaccounted events, 0 duplicate business effects,
+parity with the independent DuckDB oracle, on every scenario.
+
+**Bitemporal queries a-d** are proved by `tests/unit/test_ledger_queries.py` and have no CLI
+surface yet: there is no real sanctions data to point them at until D3 lands in module 11, and a
+command that could only answer questions about synthetic assertions would be a demo rather than a
+feature. It follows the real lists.
+
+**Next:** the Spark image, `make up-core` fully green, then tag `day-1`.

@@ -35,7 +35,9 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       `tests/unit/test_detect_draught.py`, `tests/unit/test_detect_port_calls.py`,
       `tests/unit/test_detect_loiter.py`, `tests/unit/test_detect_clone.py`,
       `tests/unit/test_detect_zones.py`, `tests/unit/test_detect_engine.py`,
-      `tests/unit/test_detect_publish.py`, `tests/property/test_detect_props.py`
+      `tests/unit/test_detect_publish.py`, `tests/property/test_detect_props.py`,
+      `tests/unit/test_every_code_reaches_gold.py` - every code but DARK_SAR reaching
+      `gold.vessel_alerts` from raw deliveries through the real pipeline
 - [ ] **M3-SAR** Dark-SAR match [P2] Day 2 — match free Sentinel-1 radar detections against AIS;
       unmatched detections become "dark vessel present" signals.
       Tests: `tests/unit/test_sar_match.py`
