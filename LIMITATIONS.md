@@ -86,4 +86,20 @@ is a configuration change, not a rewrite.
 - Each adapter reads **one published format**. OFAC's advanced XML, OFSI's `.ods` spreadsheet and
   any future format change are not read; the parsers fail loudly rather than silently returning
   rows with no identifiers.
+- **Port state control coverage is below what the authorities publish.** Paris MoU and Tokyo MoU
+  release detention records as search pages and monthly PDFs rather than a machine-readable feed,
+  so the package ships a SYNTHETIC dataset for tests and the demo and reads a real export only
+  when an operator supplies one (D-080). A published record whose IMO number is absent or fails
+  its checksum is kept and counted but never joined to a hull (D-078), so TIDELINE's joined
+  coverage is lower than the published coverage by design.
+- **Marine weather is model output, not an observation at the hull.** Open-Meteo re-serves NOAA,
+  ECMWF and Copernicus forecasts on a grid coarser than a ship. It is therefore used only to
+  excuse a finding, never to create one, and an unknown or stale verdict suppresses nothing
+  (D-081, D-082).
+- **The entity graph is in memory, with no graph database.** It holds a tenant's portfolio and its
+  neighbourhood, rebuilt from its sources, and exposure is searched to three degrees. A
+  whole-world ownership graph is out of scope for this build.
+- **Ownership edges are community-sourced.** Beyond the owners a sanctions list names in its own
+  entry, ownership comes from Wikidata at confidence 0.6 (D-083). A commercial ownership database
+  would arrive through the same adapter; none is licensed here (item 2).
 

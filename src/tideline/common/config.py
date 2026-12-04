@@ -179,6 +179,9 @@ class Settings(BaseSettings):
     )
     un_sanctions_url: str = "https://scsanctions.un.org/resources/xml/en/consolidated.xml"
     wikidata_sparql: str = "https://query.wikidata.org/sparql"
+    # Free marine model output, no key and no registration; attribution required (see
+    # licences.LICENCES["cc-by-4.0"]). Used only to decide whether slow steaming was weather.
+    open_meteo_marine_url: str = "https://marine-api.open-meteo.com/v1/marine"
 
     # --- observability ---
     otel_endpoint: str = "http://localhost:4317"

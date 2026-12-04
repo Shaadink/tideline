@@ -497,3 +497,90 @@ are quoted verbatim in evidence packs. A statement assembled from fragments at r
 none of those things. Query (d) joins on IMO and MMSI only: fuzzy name matching is a different
 operation with a different promise (feature M5), and a ledger join on a name would make a false
 positive look like a fact.
+
+## Module 9 — identity, entity graph, PSC, weather (2026-12-04)
+
+**D-071 - Identity is anchored on the IMO number only when the checksum holds.** A hull keeps its
+IMO for life, so it is the right anchor; a number that fails its own check digit is not an
+identity. Those observations anchor on `mmsi:` instead and the grade is recorded. The alternative -
+trusting whatever was transmitted - merges two vessels into one history the first time a watch
+officer mis-keys a digit, and a merged history is worse than two partial ones because it looks
+complete.
+
+**D-072 - Only a currently designated node ends an exposure path.** The first implementation also
+treated every `DESIGNATION` node as an endpoint, which meant a *delisted* designation still
+produced a path and a hull stayed "exposed" for ever. Designation nodes carry
+`designated = is_in_force`, so the check is now `node.designated` alone and the lapsed designation
+stays in the graph as history worth keeping and worth nothing as exposure. Caught by the test that
+delists a vessel and asks again.
+
+**D-073 - Name resemblance is a lead, never a link.** `SIMILAR_NAME` edges carry their score and
+are excluded from `DEFAULT_WALKABLE`, so an exposure path never walks one unless a caller asks for
+it explicitly, and a path that does is reported with `asserted = false`. A false positive that
+looks like a fact is the one error this product cannot afford; an investigator following a lead is
+the product working.
+
+**D-074 - The scoring functions are implemented here, not imported.** Jaro, Jaro-Winkler and the
+token-set ratio are written from their definitions. A screening decision has to be reproducible on
+this machine, in CI, on Databricks and inside an evidence pack years later; a score that moved with
+a dependency upgrade would make past decisions unexplainable. The cost is a few dozen lines and the
+tests pin the textbook values (MARTHA/MARHTA = 0.944, Winkler 0.961).
+
+**D-075 - Dotted and slashed abbreviations are closed up before tokenising.** "M/V" and "S.A." are
+one word each. Splitting on the punctuation first left the letters "M", "V", "S", "A", none of
+which is in the prefix or suffix table, so the tables missed exactly the forms the lists use most
+and "M/V Nordic Ember" did not match "NORDIC EMBER". The joining rule only fires on runs of single
+alphanumerics separated by `.` or `/`, so "OCEAN/PACIFIC" still becomes two tokens.
+
+**D-076 - A contained name scores 1.0, and the threshold is the caller's.** The token-set ratio
+divides the intersection by the *smaller* token set, so "ROSNEFT" against "ROSNEFT TRADING SA"
+scores 1.0. That is deliberate: at the screening stage a missed designation costs more than a hit
+somebody clears, and the alternative - penalising the shorter name - loses every subsidiary. The
+consequence is accepted openly: a short name resembles more things, so `screen_name` takes the
+threshold and the limit from the caller and every match carries which stage produced it.
+
+**D-077 - Identity spans are rebuilt from the whole observation set, never appended to.** AIS
+static messages arrive late and out of order. Appending makes a backfilled observation open a span
+at the end of the history, which is wrong in the only direction that matters: it would date a
+rename to when TIDELINE heard about it rather than to when it happened. Rebuilding is O(n log n)
+over a hull's observations, which is nothing, and the property test asserts the history is
+identical under every arrival order.
+
+**D-078 - A port state control record joins on a valid IMO number or not at all.** Detention
+records without a usable IMO are kept, counted and reported as unjoinable rather than matched on a
+ship name. Attaching one ship's detention history to another hull is defamatory, not approximate.
+The published coverage is therefore higher than TIDELINE's joined coverage, and `LIMITATIONS.md`
+says so.
+
+**D-079 - A PSC profile is always as of a date, over a window.** "Two detentions" means nothing
+without both, so `profile()` takes `as_of_ms` and `window_days` (default 1095, the Paris MoU ship
+risk profile window) and never consults an inspection recorded after the moment asked about. A
+number quoted in an evidence pack can then be recomputed and will agree. "Never inspected" is
+reported as `unknown`, not as clean: treating them alike would reward hulls that avoid inspection.
+
+**D-080 - The bundled PSC dataset is SYNTHETIC, because no free stable export exists.** Paris MoU
+and Tokyo MoU publish search pages and monthly PDFs, not a machine-readable feed. The package ships
+a small synthetic set in each authority's column shape so tests and the demo are deterministic, and
+`parse_csv` reads a real export when an operator supplies one. Every bundled row is labelled
+`SYNTHETIC` and the file itself carries the notice (architecture rule 9).
+
+**D-081 - Unknown weather suppresses nothing.** Loitering and draught change both have innocent
+heavy-weather explanations, so a detector may soften a finding when the sea was rough. The verdict
+therefore separates *known* from *heavy*: only `KNOWN` may suppress, a sample outside the distance
+or age limits is reported as `STALE` and may not, and nothing at all is `UNKNOWN`. Treating missing
+weather as calm, or as a reason to stay quiet, is how a surveillance product silently stops working
+while looking exactly like a product that is right.
+
+**D-082 - Marine data comes from Open-Meteo, and weather can only excuse an alert.** Free, no key,
+no registration, re-serving NOAA, ECMWF and Copernicus output under an attribution licence, so it
+fits the zero-cash constraint. It is model output rather than an observation at the hull, which is
+why it is a suppression input and never a detection input: a forecast may not create a finding.
+
+**D-083 - Wikidata ownership edges are asserted but weak, and never joined on a name.** They are
+the free substitute for a commercial ownership database (LIMITATIONS item 2), so they carry
+confidence 0.6 and the `wikidata` source, which makes a path through one visibly weaker than a
+path through an owner an OFAC entry named. The join is property P458, the IMO number, and the
+query is a `VALUES` block of integers that have each passed their own checksum, so nothing a user
+typed reaches the query. The request sends a generic client name and no personal details:
+identifying whoever runs an instance to a third party would be a privacy leak benefiting nobody.
+

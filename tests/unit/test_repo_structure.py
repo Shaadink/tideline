@@ -255,6 +255,7 @@ class TestShippedData:
     DATA_FILES = (
         "src/tideline/reference/data/ports.json",
         "src/tideline/reference/data/zones.json",
+        "src/tideline/reference/data/psc_detentions.json",
         "src/tideline/oracle/sql/expect_dispositions.sql",
         "src/tideline/chaos/scenarios/s01.yaml",
         "src/tideline/detect/rules.yaml",

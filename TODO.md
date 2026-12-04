@@ -44,12 +44,14 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       Tests: `tests/unit/test_bitemporal.py`, `tests/unit/test_restatement.py`,
       `tests/unit/test_ledger_queries.py`, `tests/unit/test_continuity.py`,
       `tests/property/test_bitemporal_props.py`
-- [ ] **M5** Identity & Entity Graph [P0] Day 1 — IMO-anchored identity history (MMSI, flag, name,
+- [x] **M5** Identity & Entity Graph [P0] Day 1 — IMO-anchored identity history (MMSI, flag, name,
       call sign); owner/operator edges from sanctions lists + Wikidata; fuzzy,
-      transliteration-aware screening; IMO checksum.
-      Tests: `tests/unit/test_imo_checksum.py`, `tests/unit/test_identity_scd.py`,
-      `tests/unit/test_entity_graph.py`, `tests/unit/test_fuzzy.py`,
-      `tests/property/test_identity_props.py`
+      transliteration-aware screening; IMO checksum; port state control detentions; marine
+      weather as a suppression input.
+      Tests: `tests/unit/test_imo_checksum.py` (38), `tests/unit/test_identity_scd.py` (31),
+      `tests/unit/test_entity_graph.py` (42), `tests/unit/test_fuzzy.py` (33),
+      `tests/unit/test_psc.py` (50), `tests/unit/test_weather.py` (35),
+      `tests/unit/test_wikidata.py` (27), `tests/property/test_identity_props.py` (18)
 - [ ] **M6** Risk Scoring & ML [P1] Day 2 — explainable composite vessel/voyage score with factor
       breakdown; LightGBM + SHAP on planted + synthetic dispositions; MLflow registry; drift
       checks; model card.

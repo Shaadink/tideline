@@ -360,11 +360,26 @@ SOURCES: Final[Mapping[str, SourceRegistration]] = {
         fidelity=SourceFidelity.OFFICIAL_REGISTER,
         licence_id="cc-by-4.0",
     ),
+    "psc_uscg": SourceRegistration(
+        source="psc_uscg",
+        display_name="US Coast Guard port state control detentions",
+        fidelity=SourceFidelity.OFFICIAL_REGISTER,
+        licence_id="us-public-domain",
+    ),
     "noaa_weather": SourceRegistration(
         source="noaa_weather",
         display_name="NOAA GFS / WaveWatch III",
         fidelity=SourceFidelity.OFFICIAL_REGISTER,
         licence_id="us-public-domain",
+    ),
+    "open_meteo": SourceRegistration(
+        source="open_meteo",
+        display_name="Open-Meteo marine and weather forecast API",
+        fidelity=SourceFidelity.OFFICIAL_REGISTER,
+        licence_id="cc-by-4.0",
+        note="Free, no key, no registration; re-serves NOAA, ECMWF and Copernicus model output "
+        "and asks for attribution. Used for sea state, which decides whether slow steaming "
+        "is loitering or weather.",
     ),
     # --- other (D6, M5) ---
     "sentinel1": SourceRegistration(

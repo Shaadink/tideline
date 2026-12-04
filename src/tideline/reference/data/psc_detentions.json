@@ -1,0 +1,100 @@
+{
+  "dataset": "TIDELINE synthetic port state control inspections",
+  "fidelity": "SYNTHETIC",
+  "notice": "SYNTHETIC. Every row below was written for tests and the demo storyline. The vessel names are invented, the IMO numbers carry valid checksums so they can be joined, and no row describes a real inspection of a real ship by a real authority. The Paris MoU and Tokyo MoU publish their detention records as search pages and monthly PDFs rather than a stable open export, so TIDELINE ships this file for determinism and reads a real export through tideline.reference.psc.parse_csv when an operator supplies one (see LIMITATIONS.md).",
+  "generated_for": "module 9, feature M5",
+  "blocks": [
+    {
+      "authority": "PARIS_MOU",
+      "fidelity": "SYNTHETIC",
+      "licence": "tideline-synthetic",
+      "rows": [
+        {
+          "ship name": "NORDIC EMBER",
+          "imo number": "9164263",
+          "flag": "RU",
+          "date of inspection": "2024-03-14",
+          "place of inspection": "ROTTERDAM",
+          "country of inspection": "NL",
+          "deficiency codes": "01220,07110,11101",
+          "detention": "Y",
+          "duration of detention": "6",
+          "banned": "N",
+          "company": "EMBER MARITIME SERVICES LTD"
+        },
+        {
+          "ship name": "NORDIC EMBER",
+          "imo number": "9164263",
+          "flag": "PA",
+          "date of inspection": "2025-07-02",
+          "place of inspection": "ALGECIRAS",
+          "country of inspection": "ES",
+          "deficiency codes": "01220,15150",
+          "detention": "Y",
+          "duration of detention": "11",
+          "banned": "N",
+          "company": "SOUTHERN GLOW SHIPPING"
+        },
+        {
+          "ship name": "BALTIC WARDEN",
+          "imo number": "9074729",
+          "flag": "DK",
+          "date of inspection": "2025-02-19",
+          "place of inspection": "AARHUS",
+          "country of inspection": "DK",
+          "deficiency codes": "11104",
+          "detention": "N",
+          "duration of detention": "",
+          "banned": "N",
+          "company": "WARDEN LINE A/S"
+        },
+        {
+          "ship name": "GULF LANTERN",
+          "imo number": "",
+          "flag": "CM",
+          "date of inspection": "2025-05-08",
+          "place of inspection": "PIRAEUS",
+          "country of inspection": "GR",
+          "deficiency codes": "04110,07105",
+          "detention": "Y",
+          "duration of detention": "23",
+          "banned": "Y",
+          "company": ""
+        }
+      ]
+    },
+    {
+      "authority": "TOKYO_MOU",
+      "fidelity": "SYNTHETIC",
+      "licence": "tideline-synthetic",
+      "rows": [
+        {
+          "ship name": "PACIFIC DAWN",
+          "imo number": "9123453",
+          "flag": "LR",
+          "date of inspection": "2025-09-23",
+          "place of inspection": "SINGAPORE",
+          "country of inspection": "SG",
+          "number of deficiencies": "4",
+          "detention": "Y",
+          "days detained": "3",
+          "banned": "N",
+          "company": "DAWN PACIFIC PTE"
+        },
+        {
+          "ship name": "NORDIC EMBER",
+          "imo number": "9164263",
+          "flag": "PA",
+          "date of inspection": "2026-01-16",
+          "place of inspection": "BUSAN",
+          "country of inspection": "KR",
+          "number of deficiencies": "2",
+          "detention": "N",
+          "days detained": "",
+          "banned": "N",
+          "company": "SOUTHERN GLOW SHIPPING"
+        }
+      ]
+    }
+  ]
+}

@@ -309,3 +309,53 @@ files and the honesty check all pass. **M1 and M4 ticked.**
 
 **Blockers:** none. The five publication URLs are unverified against the live publishers because
 this build has no network; the first real fetch will confirm them (D-065).
+
+### Module 9 — identity, entity graph, fuzzy screening, IMO checksum, PSC, weather, Wikidata (M5)
+
+**What a hull is.** `entity/imo_checksum.py` computes the IMO check digit (digits weighted 7..2,
+units digit of the sum) and *grades* a reported number VALID / INVALID_CHECKSUM / MALFORMED /
+ABSENT instead of rejecting it: only VALID is joinable, and the other three are different facts
+about a vessel that a bad implementation collapses into one. MMSI MIDs map to flags, with `None`
+rather than a guess for an unknown MID.
+
+**Identity as a dimension.** `entity/identity_scd.py` keeps one span per period during which a
+hull called itself one thing, `[valid_from, valid_to)` with the open span at the sentinel. A
+missing attribute closes nothing (D-059), histories are rebuilt from the whole observation set so
+late data lands where it belongs (D-077), and an observation that anchors on another hull is
+counted as rejected rather than absorbed. The property suite proves the spans tile event time with
+no gap or overlap and that every observation is accounted for.
+
+**Screening.** `entity/fuzzy.py` transliterates Cyrillic and Greek, strips diacritics, drops
+vessel prefixes and corporate suffixes, closes up dotted abbreviations (D-075) and scores each
+pair twice - Jaro-Winkler for typos, token-set for re-ordering - taking the larger. Implemented
+from the definitions rather than from a library so a score is reproducible for ever (D-074).
+
+**The graph.** `entity/graph.py` answers "is this vessel exposed" as a path question: shortest
+paths to designated nodes, every hop carrying its source and confidence, ties broken on node key
+so the same question yields the same evidence every day. Name resemblance is excluded from
+exposure by default (D-073). A delisted designation no longer produces a path (D-072) - that was
+a real bug, caught by the test that delists a vessel and asks again.
+
+**Reference data.** `reference/psc.py` reads Paris MoU, Tokyo MoU and USCG detention exports with
+per-row conservation and answers as-of profiles over a three-year window (D-077..D-080).
+`reference/weather.py` holds marine samples by H3 cell and hour and returns a verdict that
+separates *known* from *heavy*, because unknown weather must suppress nothing (D-081).
+`reference/wikidata.py` turns P127/P137/P749 statements into ownership edges at confidence 0.6,
+joined on the IMO number and fetched with a generic user agent that says nothing about the
+operator (D-083).
+
+**Tests:** `tests/unit/test_imo_checksum.py` (38), `tests/unit/test_fuzzy.py` (33),
+`tests/unit/test_identity_scd.py` (31), `tests/unit/test_entity_graph.py` (42),
+`tests/unit/test_psc.py` (50), `tests/unit/test_weather.py` (35),
+`tests/unit/test_wikidata.py` (27) and `tests/property/test_identity_props.py` (18) - 274 in all.
+Nothing in the suite opens a socket: both fetch functions are exercised through an httpx mock
+transport. Ruff, `ruff format`, mypy strict over 94 files, the honesty check and the full suite all
+pass. **M5 ticked.**
+
+**Next:** module 10 - the Terraform skeleton (written, never applied).
+
+**Overflow, honestly:** the calendar says 2026-12-04, nominally Day 3, and Day 1's modules are
+still finishing. Days 2 and 3 of the plan are behind; the work itself is complete and tested
+rather than stubbed, and the schedule is what has slipped. Day 1 now closes with module 10 and the
+live-ingest gate, and the remaining days will be re-planned against what is actually built.
+
