@@ -73,6 +73,32 @@ is a configuration change, not a rewrite.
 - Databricks work runs on a **14-day trial**. Model Serving is started, tested and deleted the same
   day to stay inside the budget.
 
+## 4b. Workbench limitations
+
+- **Authentication is a static bearer-token table until M11.** Keycloak (OIDC, MFA, role mapping)
+  is the deployment's resolver; the static resolver reads tokens from configuration, never from
+  code, and refuses to start in a production-like environment unless `TIDELINE_ALLOW_STATIC_API_TOKENS`
+  is set deliberately. No MFA, no token expiry and no revocation list exist before M11.
+- **Four-eyes needs two people.** A tenant with one actor can propose an outcome and never close
+  a case. The product says so (`single_approver_warning`) rather than permitting self-approval:
+  an audit trail recording a review that never happened would be worse than a case left waiting.
+- **The audit chain is tamper *evidence*, not tamper proofing.** Anyone who can rewrite the
+  database can rewrite the chain. What it buys is that a single altered, deleted, inserted or
+  back-dated entry cannot pass unnoticed, and that the trail reduces to one digest an evidence
+  pack can sign (M9). An external anchor — a signed digest held outside the deployment — is not
+  built.
+- **Attachment bytes are not served back by the API.** Only metadata and the digest are; the
+  bytes live in object storage behind a signed expiring link issued by M9. An endpoint that
+  streams an uploaded file back out of the application is how a content-type allow-list gets
+  bypassed.
+- **The hull screen reads an in-memory source.** `MemorySource` is what the tests, the chaos
+  runner and the demo seed use; the Gold/Delta-backed source arrives with M10. Until then a
+  deployed hull screen shows only what has been handed to the running process.
+- **The browser tests stub the API.** The state machine, permissions and audit chain are proved
+  in Python against a real application and a real SQL database; the Playwright suite proves what
+  only a browser can — queue order, the self-approval explanation, right-to-left layout, keyboard
+  reachability. No test drives the real API through the real UI end to end.
+
 ## 5. Operational limitations
 
 - One engineer, twelve days. There is no 24/7 on-call rota: alerts route to a phone via ntfy and a

@@ -1,0 +1,371 @@
+/* Styling, with the accessibility decisions in the stylesheet rather than in a checklist.
+ *
+ * Contrast: every text colour here was chosen against its background to clear 4.5:1 (WCAG 1.4.3),
+ * including the SLA pills, where the temptation is a pale red on white that reads as decorative.
+ * Status is never colour alone - each badge carries its word - so the palette is a second signal.
+ *
+ * Direction: all spacing uses logical properties (inline-start, inline-end), so the Arabic layout
+ * is the same stylesheet mirrored rather than a second set of rules that drifts.
+ *
+ * Focus: the outline is never removed. A keyboard user has to be able to see where they are, and
+ * `outline: none` is the single most common way a product becomes unusable without a mouse.
+ */
+
+:root {
+  --ink: #10171f;
+  --ink-soft: #46535f;
+  --paper: #ffffff;
+  --paper-soft: #f3f5f7;
+  --line: #c9d2da;
+  --accent: #0b4f6c;
+  --accent-ink: #ffffff;
+  --ok: #10543a;
+  --ok-bg: #dff3e8;
+  --warn: #7a4b00;
+  --warn-bg: #fdf0d8;
+  --alarm: #8a1c1c;
+  --alarm-bg: #fbe3e3;
+  --radius: 6px;
+  font-family: system-ui, "Segoe UI", "Noto Sans Arabic", sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #eef3f7;
+    --ink-soft: #b5c2cd;
+    --paper: #0e1318;
+    --paper-soft: #171f26;
+    --line: #35424d;
+    --accent: #7fc5e3;
+    --accent-ink: #0e1318;
+    --ok: #9ae0bd;
+    --ok-bg: #11301f;
+    --warn: #f2cd8a;
+    --warn-bg: #3a2a08;
+    --alarm: #f6b2b2;
+    --alarm-bg: #3d1414;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: -9999px;
+}
+
+.skip:focus {
+  inset-inline-start: 0.5rem;
+  top: 0.5rem;
+  background: var(--paper);
+  padding: 0.5rem;
+  z-index: 10;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--line);
+  background: var(--paper-soft);
+}
+
+header.top h1 {
+  font-size: 1.1rem;
+  margin: 0;
+  margin-inline-end: auto;
+}
+
+nav button,
+.top-right button,
+.actions button,
+.stack button {
+  font: inherit;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 2.25rem;
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+button[aria-current="page"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+main {
+  padding: 1rem;
+  max-width: 78rem;
+}
+
+.signin {
+  max-width: 28rem;
+  margin: 4rem auto;
+}
+
+.signin input,
+input[type="text"],
+input[type="password"],
+textarea,
+select {
+  font: inherit;
+  width: 100%;
+  padding: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 2.25rem;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-block-start: 0.6rem;
+}
+
+table.queue {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+table.queue caption {
+  text-align: start;
+  font-weight: 600;
+  padding-block-end: 0.5rem;
+}
+
+table.queue th,
+table.queue td {
+  text-align: start;
+  padding: 0.45rem 0.6rem;
+  border-block-end: 1px solid var(--line);
+  vertical-align: top;
+}
+
+table.queue tbody tr:hover {
+  background: var(--paper-soft);
+}
+
+.pill {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.pill-p1 {
+  background: var(--alarm-bg);
+  color: var(--alarm);
+  border-color: var(--alarm);
+}
+
+.pill-p2 {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.badge {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.badge-label,
+.badge-time,
+.badge-paused {
+  color: var(--ink-soft);
+}
+
+.badge-breached {
+  background: var(--alarm-bg);
+  color: var(--alarm);
+  border-color: var(--alarm);
+}
+
+.badge-at_risk {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.badge-on_track,
+.badge-met {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.badges {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-block: 0.5rem;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin-block: 1rem;
+  background: var(--paper);
+}
+
+.panel h2 {
+  font-size: 1rem;
+  margin-block-start: 0;
+}
+
+.panel-sanctions .panel-inferred {
+  margin-block-start: 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-soft);
+}
+
+.panel-caveats {
+  background: var(--paper-soft);
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+.ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.alarm {
+  background: var(--alarm-bg);
+  color: var(--alarm);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--alarm);
+  font-weight: 600;
+}
+
+.notice {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+
+.stack button,
+.actions button {
+  align-self: flex-start;
+}
+
+.actions,
+.inline {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.notes,
+.audit {
+  padding-inline-start: 1.2rem;
+}
+
+.audit li {
+  font-size: 0.9rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 1rem;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+}
+
+@media (max-width: 50rem) {
+  table.queue thead {
+    display: none;
+  }
+
+  table.queue tr {
+    display: grid;
+    border-block-end: 2px solid var(--line);
+    padding-block: 0.4rem;
+  }
+
+  table.queue td {
+    border: none;
+    padding-block: 0.15rem;
+  }
+}

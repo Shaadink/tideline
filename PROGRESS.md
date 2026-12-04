@@ -613,7 +613,7 @@ exposed two more things:
 | `make lint`, `make type` | green (mypy strict, 100 files) |
 | every detection code reaches `gold.vessel_alerts` | 11 of 11, nothing deferred |
 
-**Next:** module 14 - M7 onwards.
+**Next:** module 15 - M8 Screening & Monitoring API.
 
 ## Module 13 - M6 Risk Scoring & ML (Day 2)
 
@@ -647,4 +647,41 @@ What this module is really about:
 | model artefacts stamped `SYNTHETIC` | model, metadata, MLflow tags, second opinion |
 
 **Next:** module 14 - M7 Investigator Workbench.
+
+## Module 14 - M7 Investigator Workbench (Day 2)
+
+The product an investigator actually uses: an alert inbox, a hull screen, cases with notes and
+attachments, two-step dispositions, SLA clocks, and an audit trail that can prove it was not
+edited. Python domain (`src/tideline/workbench/`), a FastAPI surface (`src/tideline/api/`), a
+React + TypeScript workbench (`web/workbench/`, English and Arabic with real RTL), and the
+browser suite.
+
+What this module is really about:
+
+- **No state change without an audit entry, in the same call.** Not a hook, not a listener: the
+  function that changes a case writes the entry before it stores the result, and the chain is
+  hash-linked so an altered, deleted, inserted or back-dated entry cannot pass unnoticed. The
+  honest claim is tamper *evidence*, and it is written down as that (D-124, LIMITATIONS 4b).
+- **Four eyes that cannot be talked round.** One actor holding both capabilities is still one
+  person; a proposer may not reject their own proposal to clear it quietly (they withdraw it, and
+  the trail says so); escalation to an authority needs a compliance capability to approve; ADMIN
+  deliberately cannot decide a case. A one-person tenant is told four-eyes cannot be operated
+  rather than being allowed to self-approve.
+- **A pausable SLA that cannot hide a breach.** One pausing state, a reason required, `paused_ms`
+  always beside the elapsed time, and a pause after a breach does not rewind it (D-127).
+- **Priority leads the queue, not the breach.** A breached P4 never outranks a fresh P1 (D-128).
+- **A designation is not an inference.** Separate panels, separate wording, confidence on the
+  inferred one - on the API's row form and on the screen.
+- **Gaps are rendered.** No inspection record reads as "not found", not as "clean"; the coverage
+  caveat travels with every hull screen.
+
+| gate | state |
+|----|----|
+| `make test` | green, 2,344 passed, 3 skipped |
+| `npx playwright test` | green, 26 browser tests (chromium) |
+| `make lint`, `make type` | green (mypy strict, 120 files) |
+| `npm run typecheck`, `npm run lint` (workbench) | green (TS strict, eslint type-checked + jsx-a11y) |
+| audit chain verified after a round trip through SQL | asserted in `tests/api/test_cases_flow.py` |
+
+**Next:** module 15 - M8 Screening & Monitoring API.
 

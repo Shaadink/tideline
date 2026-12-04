@@ -926,3 +926,61 @@ of rows only as arrays and raised `TypeError: Data list can only be of ndarray o
 the first real training run. A float64 matrix is also the one shape whose NaNs the library reads
 as "unknown" rather than as a parse failure, which is the behaviour D-120 depends on.
 
+**D-124 - the case state machine lives in the domain, and the API is thin.** The alternative -
+guards in the FastAPI handlers - would have been quicker and would have meant the chaos runner,
+the demo seeder and any future batch path each got their own version of "who may approve what".
+`workbench/cases.py` is therefore the only place a case changes, every operation returns a new
+immutable `Case`, and every mutation writes its audit entry *in the same call* rather than
+through a hook or a listener that could be unregistered. A router's job is one service call and
+one `to_row()`.
+
+**D-125 - responses are the domain's `to_row()`, not a parallel set of Pydantic response
+models.** Every domain object already defines its published shape once, and the shape is shared
+with the evidence pack and the control tower. A second description of the same fields in
+`api/schemas/` would drift, and the first symptom would be an API that describes a fact
+differently from the pack a regulator was given. Pydantic still guards every *input*.
+
+**D-126 - a state change is a POST to a named sub-resource.** `POST /cases/{id}/proposal`,
+`/approval`, `/rejection`, `/reopening`, each with its own permissions, rather than a PATCH with
+a mutable `state` field. A single writable state field invites a client to set `CLOSED` directly,
+and the audit entry for "somebody PATCHed state" says nothing about which control was exercised.
+
+**D-127 - only `AWAITING_INFO` stops the resolution clock, and the pause is always on the face of
+the reading.** A pausable SLA is the obvious way to make a breach disappear, so: one pausing
+state, entering and leaving it are audited actions that require a reason, `paused_ms` travels
+beside `elapsed_ms` in every reading, and the first-touch clock never pauses at all - nothing
+outside the team can stop somebody opening a case. A pause after a breach does not rewind it
+(tested).
+
+**D-128 - the queue sorts on priority first, the clock second.** Sorting by breach alone reads as
+fairer and teaches a team to work on whatever has been ignored longest rather than on what is
+urgent; a breached P4 must not outrank a P1 that is still inside its promise. Within a priority,
+the case that has used most of its target comes first, and the case id breaks the final tie so a
+screenshot of a queue is reproducible.
+
+**D-129 - the approval queue excludes the viewer's own proposals in the query, not only in the
+guard.** The guard refuses self-approval regardless. Showing somebody a button the product is
+about to refuse teaches them the control is an obstacle; the UI explains instead, and the queue
+simply does not list it.
+
+**D-130 - reads are audited.** "Who looked at this hull" is a question a sanctions audit asks,
+and an `OBSERVER` role that leaves no trace would be a hole in the same trail the product sells.
+`GET /cases/{id}` appends `CASE_VIEWED`.
+
+**D-131 - a missing case and another tenant's case return the same 404.** Distinguishing them
+would confirm to an outsider that a case exists, which is itself a disclosure. The tenant
+predicate is also in the SQL rather than applied in Python afterwards, because a filter that runs
+in application code is a filter somebody can forget.
+
+**D-132 - the browser suite stubs the transport.** The API's behaviour is proved in Python against
+a real app and a real database; what remains for a browser is queue order, the self-approval
+explanation, right-to-left layout and keyboard reachability. Stubbing makes those deterministic
+and keeps a UI test from failing because a backend fixture moved. The gap - nothing drives the
+real API through the real UI - is recorded in LIMITATIONS.md rather than papered over.
+
+**D-133 - Arabic is built in, not bolted on.** `dir` and `lang` are set from the active language
+in one place, all spacing uses logical properties so the RTL layout is the same stylesheet
+mirrored, translations load before the first render (so a right-to-left layout never jumps), and
+no component contains a hard-coded English string - which is how an untranslated screen ships
+unnoticed.
+

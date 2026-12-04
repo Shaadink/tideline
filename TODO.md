@@ -64,10 +64,12 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       Tests: `tests/unit/test_composite_score.py` (35), `tests/unit/test_features.py` (26),
       `tests/unit/test_explain.py` (19), `tests/unit/test_train_smoke.py` (18),
       `tests/unit/test_drift.py` (18)
-- [ ] **M7** Investigator Workbench [P0] Day 2 — alert inbox, vessel 360°, cases, notes,
+- [x] **M7** Investigator Workbench [P0] Day 2 — alert inbox, vessel 360°, cases, notes,
       attachments, two-step (four-eyes) disposition, SLA timers, append-only audit trail.
-      Tests: `tests/api/test_cases_flow.py`, `tests/unit/test_four_eyes.py`,
-      `tests/unit/test_sla.py`, `tests/e2e/workbench.spec.ts`
+      Tests: `tests/api/test_cases_flow.py` (33), `tests/unit/test_four_eyes.py` (26),
+      `tests/unit/test_sla.py` (31), `tests/unit/test_audit_trail.py` (20),
+      `tests/unit/test_inbox.py` (24), `tests/unit/test_vessel_360.py` (20),
+      `tests/e2e/workbench.spec.ts` (26, Playwright/chromium)
 - [ ] **M8** Screening & Monitoring API [P0] Day 2 — REST + OpenAPI, portfolio upload, batch
       screening, signed webhooks with retries, SIEM export formats.
       Tests: `tests/api/test_screen.py`, `tests/api/test_portfolios.py`,
