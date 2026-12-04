@@ -221,6 +221,14 @@ jobs:
     if: needs.layout.outputs.iac == 'true'
     steps:
       - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --extra dev
+      - name: cost guard (forbidden services, premium SKUs, cost ledger, no secrets)
+        run: uv run python scripts/check_iac_cost_guard.py
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.10.3"

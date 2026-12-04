@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars, which is git-ignored. No real subscription id, tenant id or address is
+# ever committed: these are the owner's account details, not the project's.
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "00000000-0000-0000-0000-000000000000"
+location        = "northeurope"
+environment     = "prod"
+
+# The Event Hubs namespace is the only always-on billable resource in the environment. Leave it
+# off unless the cloud proof is actually being recorded.
+enable_messaging = false
+enable_database  = true
+
+budget_usd      = 180
+kill_switch_usd = 170
+
+# Supplied at apply time.
+budget_contact_emails = []

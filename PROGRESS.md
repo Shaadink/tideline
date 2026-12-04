@@ -359,3 +359,40 @@ still finishing. Days 2 and 3 of the plan are behind; the work itself is complet
 rather than stubbed, and the schedule is what has slipped. Day 1 now closes with module 10 and the
 live-ingest gate, and the remaining days will be re-planned against what is actually built.
 
+### Module 10 - Terraform skeleton and the cost guard (feature P3, Terraform half)
+
+Written, never applied. `infra/terraform` now holds two environments and ten modules: naming,
+network (VNet, delegated subnets, NSG, private DNS, all free), storage (ADLS Gen2 Standard LRS with
+lifecycle rules and a private endpoint), messaging (Event Hubs Standard behind a switch, off by
+default), database (PostgreSQL burstable B1ms, password straight into Key Vault), compute (Container
+Apps consumption, scale to zero), keyvault (standard, RBAC, destroyable), identity (one managed
+identity, no secrets anywhere), observability (Log Analytics with a daily cap) and budget (the cap,
+the alerts and the kill-switch threshold).
+
+**The part that matters more than the HCL** is `src/tideline/finops/iac.py`: the cost constraint as
+executable rules. It reads every `.tf` file, builds an inventory, and refuses a forbidden service,
+a premium SKU, an untagged resource, an undeclared or unused variable, a literal credential, an
+email address in a committed file, a variable with no description, a billable resource missing from
+`COSTS.md`, a budget above the 180 USD cap or a kill switch that is not below it. `make guard-iac`
+runs it; the CI `iac` job now runs it before terraform touches anything.
+
+`infra/terraform/COSTS.md` is the ledger the guard checks against: every billable resource type
+with an estimate from list prices, labelled as an estimate, plus the table of what is deliberately
+not created and what TIDELINE uses instead (Ollama for Azure OpenAI, Coraza for WAF v2, k6 for
+Azure Load Testing, Container Apps for AKS).
+
+**Tests:** `tests/unit/test_terraform_validate.py` - 49 passing, 3 skipped. The first class plants
+each violation and proves the guard catches it; the second runs the guard over the committed tree,
+which is clean; the third checks pinned providers, a documented backend, no subscription id or
+address committed, and a ledger that covers every billable type; the last runs `terraform fmt` and
+`terraform validate` and **skips on this machine, which has no Terraform installed** - so the first
+real validate happens in CI, and anything it reports is a correction before Day 4.
+
+Ruff, `ruff format`, mypy strict over 95 files and the honesty check pass.
+
+**P3 stays unticked, honestly:** the Terraform half is done; the Databricks provider resources and
+the Asset Bundles belong with the Databricks work on Days 6-7.
+
+**Next:** the Day 1 gate - `make up-core`, live Digitraffic AIS into Bronze and Silver, every alert
+type in `gold.vessel_alerts`, chaos s01-s05, the bitemporal queries, full suite, then tag `day-1`.
+

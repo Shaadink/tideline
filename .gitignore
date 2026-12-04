@@ -44,8 +44,14 @@ blob-report/
 
 # terraform
 .terraform/
+.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
+# real variable files hold the owner's subscription, tenant and contact details; only the
+# *.example files are committed
+terraform.tfvars
+*.auto.tfvars
+crash.log
 *.tfplan
 
 # os / editor

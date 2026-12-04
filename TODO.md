@@ -220,6 +220,12 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 - [ ] **P2** Canary & progressive rollout [P2] Day 2 — ACA revision traffic split; Argo Rollouts on
       k3d. Tests: `tests/unit/test_rollout_config.py`
 - [ ] **P3** IaC [P0] Day 1–2 — Terraform (azurerm + databricks) and Databricks Asset Bundles.
+      Terraform **done** in module 10: two environments, ten modules, a cost guard that
+      refuses every forbidden service and premium SKU, and a cost ledger it is checked
+      against (`tests/unit/test_terraform_validate.py`: 49 tests, plus 3 that skip where
+      terraform is not installed). Still open: the Databricks provider resources and the
+      Asset Bundles, which belong with the Databricks work on Days 6-7, so P3 stays
+      unticked.
       Tests: `tests/unit/test_terraform_validate.py`, `tests/unit/test_bundle_config.py`
 - [ ] **P4** CI/CD with OIDC [P0] Day 1–2 — PR checks, signed builds, OIDC deploy to Azure.
       Tests: `tests/unit/test_workflows.py`

@@ -15,7 +15,8 @@ EXTRAS := dev,api,otel,kafka,ml,spark
 
 .PHONY: help install lint fmt type test test-unit test-fast test-chaos test-security test-api \
 	cov mutate up-core up-app up-obs up-ml down nuke ps logs ingest-live replay chaos proof \
-	oracle bootstrap contracts hooks sbom scan web-install web-build web-dev e2e load clean day-gate
+	oracle bootstrap contracts hooks sbom scan web-install web-build web-dev e2e load clean \
+	day-gate guard-iac
 
 help:
 	@echo "TIDELINE targets:"
@@ -111,6 +112,9 @@ proof:
 
 oracle:
 	$(PY) -m tideline.cli oracle
+
+guard-iac:
+	$(PY) scripts/check_iac_cost_guard.py
 
 sbom:
 	syft dir:. -o spdx-json=demo/proof/sbom.spdx.json
