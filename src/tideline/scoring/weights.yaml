@@ -1,0 +1,178 @@
+# TIDELINE composite risk weights (feature M6).
+#
+# This file is the scoring policy. It is data, not code, for the same reason rules.yaml is: a
+# bank's risk appetite changes more often than a release, and a regulator asking "why 72?" must
+# be able to read the answer rather than be shown a function.
+#
+# Every version of this file is published with the scores made under it. A score carries its
+# model_version, so a number produced today can still be explained in two years when the weights
+# have moved on - and re-running an old question under new weights produces a *new* score rather
+# than silently restating the old one, exactly as rule_version works for detectors.
+#
+# The arithmetic is deliberately simple and bounded:
+#   contribution = weight * saturate(value, full_at) * decay(age)
+#   score         = 100 * sum(contributions) / sum(weights of the bands that could apply)
+# Saturation is what stops a hull with forty dark gaps scoring forty times one with a single
+# gap: the second gap matters much less than the first, and the tenth barely at all.
+
+model_version: composite/1
+description: >
+  Opening weights. Set from the published sanctions advisories and the Paris MoU detention
+  criteria, not fitted to outcomes - there are no labelled outcomes yet, and a weight fitted to
+  SYNTHETIC dispositions would be a number dressed as evidence (see model_card.md).
+
+# Bands the final 0-100 score is reported in. Lower bound inclusive.
+bands:
+  minimal: 0
+  low: 25
+  elevated: 50
+  high: 70
+  severe: 85
+
+# How an unknown feature is treated. Never "good": a hull nobody inspected is not a clean hull.
+# `neutral` contributes the stated share of the factor's weight, so missing evidence costs a
+# vessel nothing and earns it nothing.
+unknown_share: 0.35
+
+# Half-life in days for behavioural recency. A finding contributes half as much once it is this
+# old, and a quarter at twice the age. Sanctions do not decay: a designation is in force or it
+# is not.
+behaviour_half_life_days: 120
+
+factors:
+  # --- sanctions exposure -------------------------------------------------------------------
+  - name: direct_designation
+    feature: designations_direct
+    weight: 34.0
+    full_at: 1.0
+    decays: false
+    explain: The hull is named on a sanctions list in force at the time asked about.
+
+  - name: vessel_measure
+    feature: vessel_specific_measures
+    weight: 10.0
+    full_at: 1.0
+    decays: false
+    explain: A measure that bites the ship itself - blocking or a port ban - rather than a person's assets.
+
+  - name: corroborating_lists
+    feature: designation_lists
+    weight: 6.0
+    full_at: 2.0
+    decays: false
+    explain: More than one authority designated it independently.
+
+  - name: ownership_exposure
+    feature: linked_designations
+    weight: 8.0
+    full_at: 2.0
+    decays: false
+    requires_confidence: linked_confidence
+    explain: >
+      Reached through ownership or management rather than named directly. Scaled by the
+      confidence of the path, because an inferred link is a lead and not a fact.
+
+  # --- behaviour ----------------------------------------------------------------------------
+  - name: going_dark
+    feature: count_dark_gap
+    weight: 12.0
+    full_at: 3.0
+    decays: true
+    age_feature: days_since_dark_gap
+    explain: Stopped reporting for longer than the corridor allows.
+
+  - name: dark_radar_contact
+    feature: count_dark_sar
+    weight: 6.0
+    full_at: 2.0
+    decays: true
+    age_feature: days_since_dark_sar
+    explain: Seen by radar with no AIS position to account for it.
+
+  - name: position_spoofing
+    feature: count_spoof_jump
+    weight: 10.0
+    full_at: 2.0
+    decays: true
+    age_feature: days_since_spoof_jump
+    explain: Reported a position its own kinematics cannot explain.
+
+  - name: identity_change
+    feature: count_identity_change
+    weight: 7.0
+    full_at: 2.0
+    decays: true
+    age_feature: days_since_identity_change
+    explain: Changed name, flag or identifiers.
+
+  - name: identity_clone
+    feature: count_identity_clone
+    weight: 9.0
+    full_at: 1.0
+    decays: true
+    age_feature: days_since_identity_clone
+    explain: Two hulls broadcast the same identity at the same time.
+
+  - name: ship_to_ship
+    feature: count_sts_meeting
+    weight: 8.0
+    full_at: 3.0
+    decays: true
+    age_feature: days_since_sts_meeting
+    explain: Met another vessel at sea long enough to transfer cargo.
+
+  - name: draught_shift
+    feature: count_draught_shift
+    weight: 5.0
+    full_at: 2.0
+    decays: true
+    age_feature: days_since_draught_shift
+    explain: Rode visibly higher or lower offshore, with no port call between.
+
+  - name: loitering
+    feature: count_loitering
+    weight: 3.0
+    full_at: 3.0
+    decays: true
+    age_feature: days_since_loitering
+    explain: Sat almost still outside any anchorage for hours.
+
+  - name: zone_entry
+    feature: count_zone_entry
+    weight: 2.0
+    full_at: 4.0
+    decays: true
+    age_feature: days_since_zone_entry
+    explain: Entered a corridor or zone the tenant watches.
+
+  - name: behaviour_variety
+    feature: distinct_behaviours
+    weight: 6.0
+    full_at: 4.0
+    decays: false
+    explain: >
+      How many different kinds of evasive behaviour were seen. Three kinds once each is a
+      stronger signal than one kind three times, and no single count captures that.
+
+  # --- inspection history ---------------------------------------------------------------------
+  - name: detentions
+    feature: psc_detentions
+    weight: 7.0
+    full_at: 2.0
+    decays: false
+    explain: Detained by a port state control authority in the window.
+
+  - name: regional_ban
+    feature: psc_banned
+    weight: 5.0
+    full_at: 1.0
+    decays: false
+    explain: Under a regional ban.
+
+  # --- evidence quality -------------------------------------------------------------------------
+  - name: identity_doubt
+    feature: identity_doubt
+    weight: 4.0
+    full_at: 1.0
+    decays: false
+    explain: The hull's own identifiers do not hold together, so every other fact about it is shakier.

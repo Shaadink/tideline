@@ -613,4 +613,38 @@ exposed two more things:
 | `make lint`, `make type` | green (mypy strict, 100 files) |
 | every detection code reaches `gold.vessel_alerts` | 11 of 11, nothing deferred |
 
-**Next:** module 13 - M6 onwards.
+**Next:** module 14 - M7 onwards.
+
+## Module 13 - M6 Risk Scoring & ML (Day 2)
+
+Scoring exists, and the honest version of it. `scoring/features.py` builds a 36-feature vector
+*as at* one moment in valid time and *known at* one in system time, with a closed window on both
+ends; `composite.py` turns it into a 0-100 score through a declared policy
+(`weights.yaml`, `composite/1`, 17 factors, total weight 142) whose contributions reconcile to
+the score exactly; `train.py` fits a deterministic LightGBM assistant to `SYNTHETIC` labels and
+refuses to forget that fact; `explain.py` keeps the model's SHAP view under its own heading and
+cannot change a score; `drift.py` reports when the population has moved - and says separately
+when a feature stopped arriving rather than changed.
+
+What this module is really about:
+
+- **Unknown is not zero.** A factor whose feature is unknown contributes 0.35 of its weight.
+  Scoring a never-inspected hull like an inspected-and-clean one would reward exactly the fleet
+  this product exists to find (D-120).
+- **The model is a guest, not the decision.** No outcome labels exist, so the published number is
+  arithmetic a customer can argue with, and the model is a labelled second opinion that
+  `score_rows()` - what the API and evidence packs publish - does not carry at all (D-119).
+- **Coverage loss is not behaviour.** A PSI over known values calls a silent feed stable. Drift
+  reports the unknown-rate shift beside it and points at the feed (D-121).
+- Two live-library surprises: MLflow 3 has removed the `./mlruns` file store (D-122) and LightGBM
+  needs a dense NumPy matrix, which is also what makes NaN mean "unknown" (D-123).
+
+| gate | state |
+|----|----|
+| `make test` | green, 2,190 passed, 3 skipped (docker-only) |
+| `make lint`, `make type` | green (mypy strict, 105 files) |
+| composite breakdown reconciles to the score | asserted, tolerance 1e-9 |
+| model artefacts stamped `SYNTHETIC` | model, metadata, MLflow tags, second opinion |
+
+**Next:** module 14 - M7 Investigator Workbench.
+

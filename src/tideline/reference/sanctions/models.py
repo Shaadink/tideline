@@ -210,6 +210,15 @@ class SanctionsAssertion(BaseModel):
         """True while the designation itself has no end, as this assertion knows it."""
         return self.valid_to_ms == SENTINEL_END_MS
 
+    def is_in_force_at(self, at_ms: int) -> bool:
+        """True when the designation was in force at *at_ms* in valid time.
+
+        Half-open, ``[valid_from, valid_to)``, as every interval in TIDELINE is: a designation
+        that ends at midnight is not in force at midnight, and the row that replaces it is. Two
+        rows that both claimed the same instant would double-count a vessel's exposure.
+        """
+        return self.valid_from_ms <= at_ms < self.valid_to_ms
+
     @property
     def is_synthetic(self) -> bool:
         """True when this row came from generated data and must be labelled as such."""

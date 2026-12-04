@@ -883,3 +883,46 @@ it would have used was never meant to see a real credential. `get_settings` now 
 dotenv at call time from `TIDELINE_ENV_FILE`, and the suite points it at a file that does not
 exist. The integration tests that must use the real credential ask for it explicitly, by name,
 in one function with a comment saying why.
+
+**D-119 - the published score is arithmetic, and the model is a guest.** M6 could have been one
+LightGBM model producing a number. It is instead a declared weighted policy (`weights.yaml`,
+`composite/1`, 17 factors, total weight 142) whose contributions add to the published score
+exactly, with the model kept beside it as a labelled second opinion. Three reasons, in order of
+weight. There are no outcome labels - nobody has used TIDELINE, so every label available is one
+the chaos generator planted, and a model fitted to those learns the generator. A customer and a
+regulator can both argue with a weight in a YAML file; neither can argue with a gradient-boosted
+tree. And architecture rule 8 already forbids a model deciding anything. `RiskScore.reconciles()`
+is asserted in the tests rather than merely offered, because a breakdown that does not add up is
+worse than no breakdown: it invites the reader to trust it.
+
+**D-120 - an unknown feature contributes 0.35 of its weight, not zero.** The obvious
+implementation scores a missing feature as absent, which means a hull nobody ever inspected
+scores exactly like a hull inspected four times and found clean. That rewards the fleet this
+product exists to find. Every factor whose feature is unknown therefore contributes
+`unknown_share` of its weight - neutral, not absent - and the score carries its
+`unknown_features` list and a note, so a low score built on ignorance cannot be read as a low
+score built on evidence. The same rule runs through the trainer, where unknowns are NaN rather
+than 0.0 so LightGBM learns a split for "we do not know".
+
+**D-121 - drift is computed in this repository, not by Evidently.** Evidently is a declared
+dependency and its API has moved substantially between 0.4 and 0.7. A number that appears in a
+drift report, and therefore potentially in front of a customer, must not change because a
+library was upgraded, so `scoring/drift.py` computes PSI over the reference sample's own quantile
+bins in about forty lines - the same reasoning that keeps `train._auc` hand-written. Evidently
+stays available for exploratory notebooks and is off the code path. Drift also reports
+unknown-rate shift *separately* from distribution shift: a feature can hold its shape while the
+share of hulls it is missing for doubles, which is coverage loss, looks identical to calmer
+behaviour, and sends an analyst to the wrong place if the two are averaged into one number.
+
+**D-122 - MLflow's local file store is gone, so local runs use SQLite.** MLflow 3.18 refuses a
+`./mlruns` directory outright ("the filesystem tracking backend is in maintenance mode"). The
+`ml` compose profile already served `sqlite:////mlflow/mlflow.db`, so the only change needed was
+in the test that proved local logging works. `log_to_mlflow` still never raises: a registry is a
+convenience for a person comparing runs, and a model that exists must not be hidden because
+nobody could write a note about it.
+
+**D-123 - LightGBM is fed a dense NumPy matrix, not lists of lists.** The library accepts a list
+of rows only as arrays and raised `TypeError: Data list can only be of ndarray or Sequence` on
+the first real training run. A float64 matrix is also the one shape whose NaNs the library reads
+as "unknown" rather than as a parse failure, which is the behaviour D-120 depends on.
+

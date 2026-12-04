@@ -58,11 +58,12 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       `tests/unit/test_entity_graph.py` (42), `tests/unit/test_fuzzy.py` (33),
       `tests/unit/test_psc.py` (50), `tests/unit/test_weather.py` (35),
       `tests/unit/test_wikidata.py` (27), `tests/property/test_identity_props.py` (18)
-- [ ] **M6** Risk Scoring & ML [P1] Day 2 — explainable composite vessel/voyage score with factor
+- [x] **M6** Risk Scoring & ML [P1] Day 2 — explainable composite vessel/voyage score with factor
       breakdown; LightGBM + SHAP on planted + synthetic dispositions; MLflow registry; drift
       checks; model card.
-      Tests: `tests/unit/test_composite_score.py`, `tests/unit/test_features.py`,
-      `tests/unit/test_explain.py`, `tests/unit/test_train_smoke.py`
+      Tests: `tests/unit/test_composite_score.py` (35), `tests/unit/test_features.py` (26),
+      `tests/unit/test_explain.py` (19), `tests/unit/test_train_smoke.py` (18),
+      `tests/unit/test_drift.py` (18)
 - [ ] **M7** Investigator Workbench [P0] Day 2 — alert inbox, vessel 360°, cases, notes,
       attachments, two-step (four-eyes) disposition, SLA timers, append-only audit trail.
       Tests: `tests/api/test_cases_flow.py`, `tests/unit/test_four_eyes.py`,

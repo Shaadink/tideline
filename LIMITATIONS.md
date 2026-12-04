@@ -45,6 +45,19 @@ is a configuration change, not a rewrite.
   such. They are not a claim about real-world interdiction outcomes.
 - STS detection finds *co-location consistent with* a transfer, not a transfer. The alert wording
   and the evidence pack both say so.
+- **The composite score is a declared policy, not a fitted model**, and its weights
+  (`src/tideline/scoring/weights.yaml`, `composite/1`) are one engineer's reading of published
+  typologies, not a calibrated instrument. They have never been validated against outcomes
+  because no outcomes exist. A band is an opinion with its arithmetic shown.
+- **The assisting LightGBM model is fitted to `SYNTHETIC` labels and is advisory only.** It
+  learns the chaos generator, including the generator's gaps; its in-sample AUC is reported only
+  because a collapse in it means the features never reached the model. It appears nowhere a
+  person could mistake it for the published score, never in an evidence pack, and never in the
+  streaming hot path. `SecondOpinion.is_advisory_only` stays true while the labels are generated.
+  See `src/tideline/scoring/model_card.md`.
+- Drift detection compares a current population against a reference one. It reports; it cannot
+  act, and it cannot tell a genuine change in fleet behaviour from a feed that stopped arriving -
+  it separates the two signals and leaves the judgement to a person.
 - Dark-SAR runs over one corridor and a handful of free scenes processed locally. It demonstrates
   the matching algorithm; it is not continuous SAR surveillance.
 
