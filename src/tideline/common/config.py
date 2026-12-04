@@ -109,7 +109,9 @@ class Settings(BaseSettings):
     topic_audit: str = "tideline.audit.v1"
 
     # --- object storage ---
-    s3_endpoint: str = "http://localhost:9000"
+    # SeaweedFS S3 gateway, not MinIO (D-094): MinIO's images stopped being pullable without a
+    # login. The endpoint is a setting, so the cloud run points at ADLS instead.
+    s3_endpoint: str = "http://localhost:8333"
     s3_region: str = "us-east-1"
     s3_access_key: str = "tideline"
     s3_secret_key: SecretStr = SecretStr("tideline-dev-secret")

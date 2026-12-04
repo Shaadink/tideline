@@ -19,7 +19,7 @@ ever deleted silently.
 
 The writer is filesystem-based and therefore works identically against a local directory, a MinIO
 mount or a mounted ADLS container; the object-store lifecycle rule in
-``docker/minio/create-buckets.sh`` enforces the same 30 days independently, so a forgotten purge
+``docker/seaweedfs/create-buckets.sh`` says where the 30 days is enforced, so a forgotten purge
 job cannot keep data forever.
 """
 

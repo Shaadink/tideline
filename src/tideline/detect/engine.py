@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final
 
 from tideline.common.errors import ProofFailure
 from tideline.detect.base import DetectionCode, Finding, Severity, merge_findings
@@ -123,6 +123,21 @@ class DetectionResult:
         return [finding.to_row() for finding in self.findings]
 
 
+#: Every code the engine knows how to raise, in the order the control tower lists them.
+ALL_CODES: Final[tuple[DetectionCode, ...]] = (
+    DetectionCode.DARK_GAP,
+    DetectionCode.SPOOF_JUMP,
+    DetectionCode.IDENTITY_CHANGE,
+    DetectionCode.STS_MEETING,
+    DetectionCode.DRAUGHT_SHIFT,
+    DetectionCode.PORT_CALL,
+    DetectionCode.ZONE_ENTRY,
+    DetectionCode.LOITERING,
+    DetectionCode.IDENTITY_CLONE,
+    DetectionCode.DATA_QUALITY,
+)
+
+
 class DetectionEngine:
     """Runs every detector over a batch of evidence."""
 
@@ -133,12 +148,26 @@ class DetectionEngine:
         zones: ZoneRegistry | None = None,
         ports: PortRegistry | None = None,
         min_severity: Severity = Severity.INFO,
+        skip_codes: frozenset[DetectionCode] | set[DetectionCode] = frozenset(),
     ) -> None:
-        """Create the engine with a rule set and the reference registries."""
+        """Create the engine with a rule set and the reference registries.
+
+        Args:
+            rules: the rule set every finding is stamped with.
+            zones: zone registry; the bundled one by default.
+            ports: port registry; the bundled one by default.
+            min_severity: findings below this severity are counted as suppressed, not published.
+            skip_codes: codes this engine must not raise, because another component owns them.
+                The live lane skips ``DARK_GAP``: the streaming silence lifecycle owns it, since
+                only that can retract and split a window as late data lands. Skipping is not the
+                same as filtering afterwards - a finding that is produced and then dropped is a
+                finding nothing accounts for, and the receipt would say it was published.
+        """
         self._rules = default_rules() if rules is None else rules
         resolved_zones = zone_registry() if zones is None else zones
         resolved_ports = port_registry() if ports is None else ports
         self._min_severity = min_severity
+        self._skip = frozenset(skip_codes)
         self._dark_gap = DarkGapDetector(rules=self._rules, zones=resolved_zones)
         self._spoof = SpoofDetector(rules=self._rules)
         self._loiter = LoiterDetector(rules=self._rules)
@@ -155,20 +184,14 @@ class DetectionEngine:
         return self._rules
 
     @property
+    def skipped_codes(self) -> frozenset[DetectionCode]:
+        """Codes this engine will not raise, because something else owns them."""
+        return self._skip
+
+    @property
     def codes(self) -> tuple[DetectionCode, ...]:
-        """Every code this engine can raise."""
-        return (
-            DetectionCode.DARK_GAP,
-            DetectionCode.SPOOF_JUMP,
-            DetectionCode.IDENTITY_CHANGE,
-            DetectionCode.STS_MEETING,
-            DetectionCode.DRAUGHT_SHIFT,
-            DetectionCode.PORT_CALL,
-            DetectionCode.ZONE_ENTRY,
-            DetectionCode.LOITERING,
-            DetectionCode.IDENTITY_CLONE,
-            DetectionCode.DATA_QUALITY,
-        )
+        """Every code this engine can raise, with the skipped ones removed."""
+        return tuple(code for code in ALL_CODES if code not in self._skip)
 
     def evaluate(
         self,
@@ -193,7 +216,7 @@ class DetectionEngine:
 
         tracks = {hull.vessel_key: hull.track for hull in evidence if hull.track}
         mmsis = {hull.vessel_key: hull.mmsi for hull in evidence if hull.mmsi is not None}
-        if len(tracks) > 1:
+        if len(tracks) > 1 and DetectionCode.STS_MEETING not in self._skip:
             produced.extend(self._sts.detect(tracks, rules=self._rules, mmsis=mmsis))
 
         kept = [finding for finding in produced if finding.severity >= self._min_severity]
@@ -231,16 +254,23 @@ class DetectionEngine:
             "mmsi": hull.mmsi,
         }
         findings: list[Finding] = []
-        findings.extend(
-            self._dark_gap.detect(hull.track, outages=outages, until_ms=until_ms, **common)
-        )
-        findings.extend(self._spoof.detect(hull.track, ship_type=hull.ship_type, **common))
-        findings.extend(self._loiter.detect(hull.track, **common))
-        findings.extend(self._draught.detect(hull.track, **common))
-        findings.extend(self._port_calls.detect(hull.track, **common))
-        findings.extend(self._zones.detect(hull.track, **common))
-        findings.extend(self._clone.detect(hull.track, **common))
-        if hull.identity:
+        if DetectionCode.DARK_GAP not in self._skip:
+            findings.extend(
+                self._dark_gap.detect(hull.track, outages=outages, until_ms=until_ms, **common)
+            )
+        if DetectionCode.SPOOF_JUMP not in self._skip:
+            findings.extend(self._spoof.detect(hull.track, ship_type=hull.ship_type, **common))
+        if DetectionCode.LOITERING not in self._skip:
+            findings.extend(self._loiter.detect(hull.track, **common))
+        if DetectionCode.DRAUGHT_SHIFT not in self._skip:
+            findings.extend(self._draught.detect(hull.track, **common))
+        if DetectionCode.PORT_CALL not in self._skip:
+            findings.extend(self._port_calls.detect(hull.track, **common))
+        if DetectionCode.ZONE_ENTRY not in self._skip:
+            findings.extend(self._zones.detect(hull.track, **common))
+        if DetectionCode.IDENTITY_CLONE not in self._skip:
+            findings.extend(self._clone.detect(hull.track, **common))
+        if hull.identity and DetectionCode.IDENTITY_CHANGE not in self._skip:
             findings.extend(
                 self._identity.detect(hull.identity, rules=self._rules, vessel_key=hull.vessel_key)
             )

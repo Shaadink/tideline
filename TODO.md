@@ -89,19 +89,30 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       `tests/unit/test_adapters.py::TestMarineCadastre`,
       `tests/unit/test_adapters.py::TestThroughTheBoundary`
 - [x] **D2** Real-time AIS [P0] Day 1 — Digitraffic, Kystverket, aisstream.io (AISHub optional).
+      Polled into Bronze, Silver and Gold by `ingest/live.py` + `streaming/pipeline.py`
+      (`make ingest-live`); a failed poll becomes a provider outage rather than a dark fleet.
+      Only Digitraffic polls today - the others are websocket or credentialed feeds and the CLI
+      says so instead of pretending (D-099).
       Tests: `tests/unit/test_adapters.py::TestDigitraffic`,
       `tests/unit/test_adapters.py::TestKystverket`,
-      `tests/unit/test_adapters.py::TestAisstream`, `tests/unit/test_adapters.py::TestAishub`
+      `tests/unit/test_adapters.py::TestAisstream`, `tests/unit/test_adapters.py::TestAishub`,
+      `tests/unit/test_live_feed.py`, `tests/unit/test_pipeline.py`,
+      `tests/unit/test_cli.py::TestIngestLive`, `tests/unit/test_cli.py::TestReplay`,
+      `tests/integration/test_live_digitraffic.py`
 - [ ] **D3** Sanctions lists [P0] Day 1 — OFAC SDN + consolidated, UK, EU, UN; hashed snapshots.
       Tests: `tests/unit/test_sanctions_adapters.py`, `tests/unit/test_snapshot.py`
 - [x] **D4** Ports, zones, H3 [P0] Day 1 — UN/LOCODE, World Port Index, EEZ/zones pre-tessellated
       to H3; corridor presets. Tests: `tests/unit/test_ports.py`, `tests/unit/test_zones_h3.py`,
       `tests/unit/test_geo.py`
-- [ ] **D5** Port State Control detentions [P2] Day 1 — public MoU detention lists as a risk factor.
+- [x] **D5** Port State Control detentions [P2] Day 1 — public MoU detention lists as a risk factor.
+      Parser and risk profile are real; the bundled sample is SYNTHETIC and labelled, because the
+      MoU publishes HTML rather than a feed (see LIMITATIONS).
       Tests: `tests/unit/test_psc.py`
 - [ ] **D6** SAR imagery [P2] Day 2 — Copernicus Sentinel-1 scenes for the matcher.
       Tests: `tests/unit/test_sar_match.py::test_scene_loader`
-- [ ] **D7** Weather & sea state [P2] Day 1 — NOAA GFS/WaveWatch context to cut false positives.
+- [x] **D7** Weather & sea state [P2] Day 1 — NOAA GFS/WaveWatch context to cut false positives.
+      Open-Meteo re-serves the model output; it can only excuse a finding, never create one, and
+      an unknown or stale verdict suppresses nothing (D-081, D-082).
       Tests: `tests/unit/test_weather.py`
 
 ## API & serving (5)

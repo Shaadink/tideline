@@ -1,0 +1,1387 @@
+{
+ "_notice": "CAPTURED REPLAY, not synthetic. Two real Fintraffic Digitraffic AIS snapshots taken minutes apart, trimmed to 60 vessels that reported in both. Source https://meri.digitraffic.fi, licence CC BY 4.0 (Fintraffic). Here so the live ingest path can be tested deterministically with no network and no credential.",
+ "_snapshot": 2,
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     20.203423,
+     63.664825
+    ],
+    "type": "Point"
+   },
+   "mmsi": 111265585,
+   "properties": {
+    "cog": 207.3,
+    "heading": 511,
+    "mmsi": 111265585,
+    "navStat": 15,
+    "posAcc": false,
+    "raim": false,
+    "rot": -128,
+    "sog": 130.0,
+    "timestamp": 26,
+    "timestampExternal": 1796378066944
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     19.198775,
+     60.1297
+    ],
+    "type": "Point"
+   },
+   "mmsi": 209610000,
+   "properties": {
+    "cog": 321.4,
+    "heading": 321,
+    "mmsi": 209610000,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 11.5,
+    "timestamp": 17,
+    "timestampExternal": 1796378059749
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     19.782012,
+     59.066687
+    ],
+    "type": "Point"
+   },
+   "mmsi": 209624000,
+   "properties": {
+    "cog": 243.6,
+    "heading": 244,
+    "mmsi": 209624000,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 8.7,
+    "timestamp": 19,
+    "timestampExternal": 1796378060421
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     26.523335,
+     59.580783
+    ],
+    "type": "Point"
+   },
+   "mmsi": 209974000,
+   "properties": {
+    "cog": 163.8,
+    "heading": 162,
+    "mmsi": 209974000,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 8.1,
+    "timestamp": 28,
+    "timestampExternal": 1796378069338
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     24.703318,
+     59.457243
+    ],
+    "type": "Point"
+   },
+   "mmsi": 210100000,
+   "properties": {
+    "cog": 12.8,
+    "heading": 203,
+    "mmsi": 210100000,
+    "navStat": 5,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 42,
+    "timestampExternal": 1796378068376
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     19.049257,
+     60.439817
+    ],
+    "type": "Point"
+   },
+   "mmsi": 210546000,
+   "properties": {
+    "cog": 6.9,
+    "heading": 6,
+    "mmsi": 210546000,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 9.8,
+    "timestamp": 29,
+    "timestampExternal": 1796378069618
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     25.268317,
+     59.773633
+    ],
+    "type": "Point"
+   },
+   "mmsi": 210547000,
+   "properties": {
+    "cog": 93.7,
+    "heading": 93,
+    "mmsi": 210547000,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 11.7,
+    "timestamp": 23,
+    "timestampExternal": 1796378063784
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     26.290738,
+     60.102942
+    ],
+    "type": "Point"
+   },
+   "mmsi": 210665000,
+   "properties": {
+    "cog": 25.2,
+    "heading": 24,
+    "mmsi": 210665000,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 14.4,
+    "timestamp": 25,
+    "timestampExternal": 1796378064962
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     20.443315,
+     62.93243
+    ],
+    "type": "Point"
+   },
+   "mmsi": 210674000,
+   "properties": {
+    "cog": 178.3,
+    "heading": 182,
+    "mmsi": 210674000,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 7.0,
+    "timestamp": 27,
+    "timestampExternal": 1796378068209
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     19.099192,
+     60.189607
+    ],
+    "type": "Point"
+   },
+   "mmsi": 212123000,
+   "properties": {
+    "cog": 321.9,
+    "heading": 321,
+    "mmsi": 212123000,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 11.5,
+    "timestamp": 28,
+    "timestampExternal": 1796378067496
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     21.383168,
+     61.634215
+    ],
+    "type": "Point"
+   },
+   "mmsi": 212798000,
+   "properties": {
+    "cog": 169.8,
+    "heading": 8,
+    "mmsi": 212798000,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.5,
+    "timestamp": 20,
+    "timestampExternal": 1796378062051
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     22.55901,
+     59.390982
+    ],
+    "type": "Point"
+   },
+   "mmsi": 215378000,
+   "properties": {
+    "cog": 48.8,
+    "heading": 45,
+    "mmsi": 215378000,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 12.3,
+    "timestamp": 20,
+    "timestampExternal": 1796378061834
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     24.406447,
+     64.66635
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230003110,
+   "properties": {
+    "cog": 14.3,
+    "heading": 103,
+    "mmsi": 230003110,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 26,
+    "timestampExternal": 1796378067282
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     22.68805,
+     63.711983
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230006760,
+   "properties": {
+    "cog": 41.3,
+    "heading": 343,
+    "mmsi": 230006760,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 20,
+    "timestampExternal": 1796378060942
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     25.278238,
+     65.210455
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230011290,
+   "properties": {
+    "cog": 321.7,
+    "heading": 511,
+    "mmsi": 230011290,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": -128,
+    "sog": 0.0,
+    "timestamp": 25,
+    "timestampExternal": 1796378064435
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     21.057262,
+     60.503648
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230011480,
+   "properties": {
+    "cog": 205.3,
+    "heading": 194,
+    "mmsi": 230011480,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 28,
+    "timestampExternal": 1796378069150
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     24.35416,
+     65.096555
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230011590,
+   "properties": {
+    "cog": 317.0,
+    "heading": 314,
+    "mmsi": 230011590,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": -127,
+    "sog": 9.2,
+    "timestamp": 25,
+    "timestampExternal": 1796378068543
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     23.717193,
+     64.220733
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230013790,
+   "properties": {
+    "cog": 169.3,
+    "heading": 171,
+    "mmsi": 230013790,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 23,
+    "timestampExternal": 1796378062450
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     25.02773,
+     60.135618
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230014910,
+   "properties": {
+    "cog": 175.5,
+    "heading": 174,
+    "mmsi": 230014910,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 14.7,
+    "timestamp": 30,
+    "timestampExternal": 1796378069788
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     23.946037,
+     60.013463
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230017340,
+   "properties": {
+    "cog": 195.0,
+    "heading": 28,
+    "mmsi": 230017340,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 23,
+    "timestampExternal": 1796378063145
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     22.688172,
+     63.711852
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230017350,
+   "properties": {
+    "cog": 69.2,
+    "heading": 342,
+    "mmsi": 230017350,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 19,
+    "timestampExternal": 1796378059749
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     21.216278,
+     62.349357
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230018240,
+   "properties": {
+    "cog": 273.7,
+    "heading": 84,
+    "mmsi": 230018240,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 27,
+    "timestampExternal": 1796378066860
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     21.376773,
+     60.796498
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230018670,
+   "properties": {
+    "cog": 126.0,
+    "heading": 511,
+    "mmsi": 230018670,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": true,
+    "rot": -128,
+    "sog": 0.0,
+    "timestamp": 25,
+    "timestampExternal": 1796378065902
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     25.62401,
+     60.205715
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230022010,
+   "properties": {
+    "cog": 36.5,
+    "heading": 162,
+    "mmsi": 230022010,
+    "navStat": 15,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 21,
+    "timestampExternal": 1796378062530
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     22.113018,
+     60.451662
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230022910,
+   "properties": {
+    "cog": 39.8,
+    "heading": 36,
+    "mmsi": 230022910,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": -127,
+    "sog": 2.5,
+    "timestamp": 30,
+    "timestampExternal": 1796378069441
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     21.449152,
+     61.132098
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230025040,
+   "properties": {
+    "cog": 11.0,
+    "heading": 34,
+    "mmsi": 230025040,
+    "navStat": 3,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.1,
+    "timestamp": 27,
+    "timestampExternal": 1796378067324
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     26.254483,
+     60.413983
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230025450,
+   "properties": {
+    "cog": 315.2,
+    "heading": 323,
+    "mmsi": 230025450,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 22,
+    "timestampExternal": 1796378061426
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     24.969793,
+     60.16905
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230025470,
+   "properties": {
+    "cog": 341.0,
+    "heading": 511,
+    "mmsi": 230025470,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": -128,
+    "sog": 0.0,
+    "timestamp": 26,
+    "timestampExternal": 1796378066775
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     23.249323,
+     59.878015
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230028670,
+   "properties": {
+    "cog": 61.3,
+    "heading": 261,
+    "mmsi": 230028670,
+    "navStat": 3,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 21,
+    "timestampExternal": 1796378060857
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     24.705697,
+     60.166252
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230031000,
+   "properties": {
+    "cog": 333.4,
+    "heading": 511,
+    "mmsi": 230031000,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": true,
+    "rot": -128,
+    "sog": 0.0,
+    "timestamp": 30,
+    "timestampExternal": 1796378069660
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     23.001167,
+     63.876152
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230035440,
+   "properties": {
+    "cog": 345.4,
+    "heading": 344,
+    "mmsi": 230035440,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 21.8,
+    "timestamp": 28,
+    "timestampExternal": 1796378067897
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     20.996333,
+     60.317667
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230035990,
+   "properties": {
+    "cog": 76.0,
+    "heading": 84,
+    "mmsi": 230035990,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 26,
+    "timestampExternal": 1796378068711
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     21.444825,
+     61.126622
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230038800,
+   "properties": {
+    "cog": 110.7,
+    "heading": 198,
+    "mmsi": 230038800,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 20,
+    "timestampExternal": 1796378060131
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     20.343833,
+     63.681143
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230040000,
+   "properties": {
+    "cog": 38.0,
+    "heading": 101,
+    "mmsi": 230040000,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 21,
+    "timestampExternal": 1796378061199
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     20.653397,
+     60.103683
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230041000,
+   "properties": {
+    "cog": 309.6,
+    "heading": 310,
+    "mmsi": 230041000,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": -7,
+    "sog": 17.4,
+    "timestamp": 24,
+    "timestampExternal": 1796378065616
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     25.40399,
+     65.001092
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230044000,
+   "properties": {
+    "cog": 304.9,
+    "heading": 166,
+    "mmsi": 230044000,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 127,
+    "sog": 0.5,
+    "timestamp": 26,
+    "timestampExternal": 1796378067772
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     24.913242,
+     60.14709
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230044260,
+   "properties": {
+    "cog": 0.0,
+    "heading": 511,
+    "mmsi": 230044260,
+    "navStat": 3,
+    "posAcc": false,
+    "raim": false,
+    "rot": -128,
+    "sog": 0.0,
+    "timestamp": 20,
+    "timestampExternal": 1796378061617
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     23.715512,
+     64.224095
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230044270,
+   "properties": {
+    "cog": 227.7,
+    "heading": 511,
+    "mmsi": 230044270,
+    "navStat": 3,
+    "posAcc": false,
+    "raim": true,
+    "rot": -128,
+    "sog": 0.1,
+    "timestamp": 24,
+    "timestampExternal": 1796378064253
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     26.445718,
+     60.275348
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230045240,
+   "properties": {
+    "cog": 354.1,
+    "heading": 219,
+    "mmsi": 230045240,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 24,
+    "timestampExternal": 1796378063992
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     21.370542,
+     59.78224
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230045250,
+   "properties": {
+    "cog": 9.7,
+    "heading": 215,
+    "mmsi": 230045250,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 22,
+    "timestampExternal": 1796378062093
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     22.366252,
+     59.904607
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230046140,
+   "properties": {
+    "cog": 24.5,
+    "heading": 248,
+    "mmsi": 230046140,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 17,
+    "timestampExternal": 1796378062177
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     19.934333,
+     60.080075
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230046580,
+   "properties": {
+    "cog": 0.0,
+    "heading": 88,
+    "mmsi": 230046580,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": true,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 24,
+    "timestampExternal": 1796378065060
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     25.579473,
+     60.33577
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230046990,
+   "properties": {
+    "cog": 337.0,
+    "heading": 511,
+    "mmsi": 230046990,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": true,
+    "rot": -128,
+    "sog": 0.0,
+    "timestamp": 20,
+    "timestampExternal": 1796378059749
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     22.411402,
+     59.921023
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230051080,
+   "properties": {
+    "cog": 171.6,
+    "heading": 171,
+    "mmsi": 230051080,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": true,
+    "rot": 0,
+    "sog": 2.5,
+    "timestamp": 28,
+    "timestampExternal": 1796378068585
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     18.87897,
+     60.116922
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230052040,
+   "properties": {
+    "cog": 155.6,
+    "heading": 163,
+    "mmsi": 230052040,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 127,
+    "sog": 4.8,
+    "timestamp": 60,
+    "timestampExternal": 1796378066513
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     21.181398,
+     62.940215
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230052810,
+   "properties": {
+    "cog": 153.8,
+    "heading": 151,
+    "mmsi": 230052810,
+    "navStat": 3,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 5.0,
+    "timestamp": 23,
+    "timestampExternal": 1796378062802
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     29.568907,
+     62.392257
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230052840,
+   "properties": {
+    "cog": 209.9,
+    "heading": 208,
+    "mmsi": 230052840,
+    "navStat": 3,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 4.1,
+    "timestamp": 28,
+    "timestampExternal": 1796378067992
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     26.445472,
+     60.275175
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230060890,
+   "properties": {
+    "cog": 75.8,
+    "heading": 222,
+    "mmsi": 230060890,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 23,
+    "timestampExternal": 1796378062316
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     20.088453,
+     60.375088
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230061400,
+   "properties": {
+    "cog": 294.4,
+    "heading": 511,
+    "mmsi": 230061400,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": true,
+    "rot": -128,
+    "sog": 0.0,
+    "timestamp": 25,
+    "timestampExternal": 1796378064878
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     28.19931,
+     61.406103
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230062440,
+   "properties": {
+    "cog": 10.0,
+    "heading": 511,
+    "mmsi": 230062440,
+    "navStat": 3,
+    "posAcc": false,
+    "raim": false,
+    "rot": -128,
+    "sog": 0.1,
+    "timestamp": 32,
+    "timestampExternal": 1796378062316
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     21.585173,
+     59.827282
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230063050,
+   "properties": {
+    "cog": 201.2,
+    "heading": 511,
+    "mmsi": 230063050,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": -128,
+    "sog": 0.1,
+    "timestamp": 26,
+    "timestampExternal": 1796378067548
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     23.692962,
+     64.22108
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230065310,
+   "properties": {
+    "cog": 294.9,
+    "heading": 329,
+    "mmsi": 230065310,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 22,
+    "timestampExternal": 1796378061468
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     26.946587,
+     60.476562
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230068170,
+   "properties": {
+    "cog": 227.6,
+    "heading": 511,
+    "mmsi": 230068170,
+    "navStat": 3,
+    "posAcc": false,
+    "raim": false,
+    "rot": -128,
+    "sog": 5.3,
+    "timestamp": 20,
+    "timestampExternal": 1796378061199
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     28.241852,
+     61.228702
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230068740,
+   "properties": {
+    "cog": 137.9,
+    "heading": 137,
+    "mmsi": 230068740,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 7.4,
+    "timestamp": 21,
+    "timestampExternal": 1796378061242
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     24.515128,
+     65.673735
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230070870,
+   "properties": {
+    "cog": 228.0,
+    "heading": 114,
+    "mmsi": 230070870,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 21,
+    "timestampExternal": 1796378060942
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     21.444605,
+     61.12647
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230081290,
+   "properties": {
+    "cog": 87.0,
+    "heading": 253,
+    "mmsi": 230081290,
+    "navStat": 0,
+    "posAcc": true,
+    "raim": false,
+    "rot": 0,
+    "sog": 0.0,
+    "timestamp": 26,
+    "timestampExternal": 1796378066153
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     28.82855,
+     61.812447
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230081740,
+   "properties": {
+    "cog": 190.7,
+    "heading": 8,
+    "mmsi": 230081740,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 6.1,
+    "timestamp": 27,
+    "timestampExternal": 1796378069535
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     20.527122,
+     60.076265
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230086510,
+   "properties": {
+    "cog": 347.9,
+    "heading": 511,
+    "mmsi": 230086510,
+    "navStat": 15,
+    "posAcc": false,
+    "raim": false,
+    "rot": -128,
+    "sog": 0.0,
+    "timestamp": 22,
+    "timestampExternal": 1796378063145
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     24.975582,
+     60.163423
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230087600,
+   "properties": {
+    "cog": 235.0,
+    "heading": 238,
+    "mmsi": 230087600,
+    "navStat": 0,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 7.6,
+    "timestamp": 26,
+    "timestampExternal": 1796378065398
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     24.969175,
+     60.147638
+    ],
+    "type": "Point"
+   },
+   "mmsi": 230091080,
+   "properties": {
+    "cog": 173.3,
+    "heading": 172,
+    "mmsi": 230091080,
+    "navStat": 15,
+    "posAcc": false,
+    "raim": false,
+    "rot": 0,
+    "sog": 9.1,
+    "timestamp": 26,
+    "timestampExternal": 1796378067548
+   },
+   "type": "Feature"
+  }
+ ],
+ "type": "FeatureCollection"
+}

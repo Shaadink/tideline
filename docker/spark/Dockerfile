@@ -19,7 +19,8 @@ RUN set -eux; \
     apt-get install -y --no-install-recommends curl ca-certificates; \
     rm -rf /var/lib/apt/lists/*
 
-# Jars: delta-spark, delta-storage, kafka client for structured streaming, S3A for MinIO/ADLS.
+# Jars: delta-spark, delta-storage, kafka client for structured streaming, S3A for the local
+# SeaweedFS gateway and for ADLS in the cloud.
 RUN set -eux; \
     cd /opt/spark/jars; \
     base_maven=https://repo1.maven.org/maven2; \

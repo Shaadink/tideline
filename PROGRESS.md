@@ -396,3 +396,54 @@ the Asset Bundles belong with the Databricks work on Days 6-7.
 **Next:** the Day 1 gate - `make up-core`, live Digitraffic AIS into Bronze and Silver, every alert
 type in `gold.vessel_alerts`, chaos s01-s05, the bitemporal queries, full suite, then tag `day-1`.
 
+## 2026-12-04 - the live lane (Day 1 gate, part 1)
+
+`make up-core` works again. MinIO's images are no longer pullable without a login, so the local S3
+store is SeaweedFS 3.80 (D-094), started with `-ip.bind=0.0.0.0` because otherwise it binds only to
+its own container address and reports unhealthy while being perfectly up (D-095). Redpanda,
+Postgres and the object store come up healthy and `s3-init` creates all five buckets.
+
+Outbound network works from this box, contrary to the assumption behind D-065: Digitraffic returns
+the whole Finnish AIS picture, about 980 vessels per snapshot.
+
+Built the live lane the gate needs:
+
+- `src/tideline/streaming/pipeline.py` - the whole pipeline as one object. Boundary, topics, lanes,
+  Bronze, Silver, per-vessel state, dark windows, the detection engine and `gold.vessel_alerts`,
+  with a receipt per batch and bounded state per hull. Both Gold publishers share one corrector and
+  one sink (D-096).
+- `src/tideline/ingest/live.py` - the Digitraffic poller, feed-health counters and the outage log
+  that keeps a provider outage from being blamed on the vessels it covered (D-099, D-100).
+- `tideline ingest-live` and `tideline replay`, which the Makefile has promised since module 1.
+- `read_file` hoisted onto `HistoricalAisAdapter`; the DMA and MarineCadastre copies are gone.
+
+Two real bugs that only live data could have shown:
+
+1. **376 findings owned by nobody.** The engine raised `DARK_GAP`, the alert publisher excluded it
+   because the silence lifecycle owns that code, and the silence lifecycle never saw them. The
+   engine now takes `skip_codes`, and the pipeline refuses an engine whose codes overlap what the
+   publisher excludes (D-098).
+2. **Every open alert restated itself on every ping.** 31 of 31 standing alerts were "revised" on
+   the second poll because their evidence list had grown by one event id, while the claim had not
+   changed. Accrued evidence is now outside the substance digest, so the same two snapshots give 30
+   unchanged and 1 revised, and that one is a real difference (D-097).
+
+A third was plainer: nothing in the repository had ever logged, and the first line that did crashed
+on `add_logger_name` (D-102).
+
+**Live run, real feed:** 1966 deliveries over two polls, every one dispositioned (699 ACCEPTED, 540
+DEFERRED, 727 DUPLICATE - a snapshot feed repeats until the vessel moves), 1239 Bronze rows, 1239
+Silver rows, 782 alerts published into `gold.vessel_alerts`, 0 unaccounted.
+
+**Tests:** `tests/unit/test_pipeline.py` (34), `tests/unit/test_live_feed.py` (39),
+`tests/unit/test_cli.py` (+11), `tests/unit/test_repo_structure.py` (+4),
+`tests/integration/test_live_digitraffic.py` (5, against the real service). Full suite green; ruff,
+`ruff format` and mypy strict clean.
+
+**Honest about the gate:** only `PORT_CALL` and `ZONE_ENTRY` reached Gold from eight seconds of
+live Baltic traffic, which is what eight seconds of Baltic traffic contains. Every alert type
+reaching `gold.vessel_alerts` is proved by the chaos scenarios and a replay, not by the live feed,
+and that is the next piece of the gate.
+
+**Next:** chaos s01-s05 with the three-pillar proof, the four bitemporal queries, the Spark image
+build, then tag `day-1`.

@@ -1,5 +1,5 @@
 # TIDELINE local stack. Profiles are strictly additive (D-013).
-#   core = redpanda + minio + postgres + spark          (~6 GB)
+#   core = redpanda + seaweedfs + postgres + spark      (~6 GB)
 #   app  = api + keycloak + opa + valkey + traefik + web + openbao + delta-sharing
 #   obs  = otel-collector + prometheus + grafana + loki + tempo
 #   ml   = mlflow + ollama
@@ -18,7 +18,7 @@ networks:
 
 volumes:
   redpanda-data:
-  minio-data:
+  s3-data:
   postgres-data:
   valkey-data:
   keycloak-data:
@@ -87,45 +87,61 @@ services:
     restart: "no"
     logging: *default-logging
 
-  minio:
-    image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+  # The local S3-compatible object store. SeaweedFS rather than MinIO since module 11 (D-094):
+  # MinIO's images are no longer pullable without a login, and Bitnami's mirror is gone too, so a
+  # fresh `make up-core` could not start. SeaweedFS is Apache-2.0, one container, and persists to
+  # a volume, which is what a multi-day build needs.
+  seaweedfs:
+    image: chrislusf/seaweedfs:3.80
     profiles: ["core"]
-    container_name: tideline-minio
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${TIDELINE_S3_ACCESS_KEY:-tideline}
-      MINIO_ROOT_PASSWORD: ${TIDELINE_S3_SECRET_KEY:-tideline-dev-secret}
-      MINIO_PROMETHEUS_AUTH_TYPE: public
+    container_name: tideline-s3
+    command:
+      - server
+      - -dir=/data
+      # Without this every listener binds only to the container's own address, so a healthcheck
+      # on localhost is refused even though the service is up (D-095).
+      - -ip.bind=0.0.0.0
+      - -filer
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -master.volumeSizeLimitMB=512
+      - -volume.max=0
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      # S3 API, filer HTTP, master UI. The console MinIO gave us is gone; the filer's own browser
+      # at :8888 lists what is there, which is all the lake needs for a human to look at it.
+      - "8333:8333"
+      - "8888:8888"
+      - "9333:9333"
     volumes:
-      - minio-data:/data
+      - s3-data:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
     networks: [tideline]
     logging: *default-logging
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      # The master answers on HTTP as soon as it has elected itself leader; the S3 port answers
+      # 403 to an unsigned request, which is a healthy answer and an awkward thing to assert.
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:9333/cluster/status"]
       interval: 10s
       timeout: 5s
       retries: 15
     deploy:
       resources:
         limits:
-          memory: 800M
+          memory: 900M
 
-  minio-init:
-    image: minio/mc:RELEASE.2024-11-05T11-29-45Z
+  s3-init:
+    image: chrislusf/seaweedfs:3.80
     profiles: ["core"]
-    container_name: tideline-minio-init
+    container_name: tideline-s3-init
     depends_on:
-      minio:
+      seaweedfs:
         condition: service_healthy
     entrypoint: ["/bin/sh", "/etc/tideline/create-buckets.sh"]
     environment:
-      MINIO_ROOT_USER: ${TIDELINE_S3_ACCESS_KEY:-tideline}
-      MINIO_ROOT_PASSWORD: ${TIDELINE_S3_SECRET_KEY:-tideline-dev-secret}
+      SEAWEED_MASTER: seaweedfs:9333
     volumes:
-      - ./minio/create-buckets.sh:/etc/tideline/create-buckets.sh:ro
+      - ./seaweedfs/create-buckets.sh:/etc/tideline/create-buckets.sh:ro
     networks: [tideline]
     restart: "no"
     logging: *default-logging
@@ -173,13 +189,14 @@ services:
       context: ./spark
       dockerfile: Dockerfile
     image: tideline/spark:4.0.0
+    pull_policy: build
     profiles: ["core"]
     container_name: tideline-spark
     environment:
       SPARK_MODE: local
       SPARK_LOCAL_DIRS: /work/tmp
       TIDELINE_KAFKA_BOOTSTRAP: redpanda:9092
-      TIDELINE_S3_ENDPOINT: http://minio:9000
+      TIDELINE_S3_ENDPOINT: http://seaweedfs:8333
       TIDELINE_S3_ACCESS_KEY: ${TIDELINE_S3_ACCESS_KEY:-tideline}
       TIDELINE_S3_SECRET_KEY: ${TIDELINE_S3_SECRET_KEY:-tideline-dev-secret}
       TIDELINE_PG_HOST: postgres
@@ -198,7 +215,7 @@ services:
     depends_on:
       redpanda:
         condition: service_healthy
-      minio:
+      seaweedfs:
         condition: service_healthy
     deploy:
       resources:
@@ -315,7 +332,7 @@ services:
       - ../.env
     environment:
       TIDELINE_KAFKA_BOOTSTRAP: redpanda:9092
-      TIDELINE_S3_ENDPOINT: http://minio:9000
+      TIDELINE_S3_ENDPOINT: http://seaweedfs:8333
       TIDELINE_PG_HOST: postgres
       TIDELINE_VALKEY_URL: redis://valkey:6379/0
       TIDELINE_OPA_URL: http://opa:8181

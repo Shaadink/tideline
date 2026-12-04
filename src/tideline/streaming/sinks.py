@@ -44,6 +44,18 @@ EFFECT_SCHEMA_VERSION: Final[int] = 1
 #: The first version an effect is published at.
 FIRST_VERSION: Final[int] = 1
 
+#: Payload keys that record how much evidence has accrued, not what the effect asserts, and so are
+#: left out of the substance digest.
+#:
+#: ``evidence_event_ids`` is the one that matters. An open finding - a vessel still in a zone, still
+#: alongside - gains one event id per ping, while its conclusion ("in FIHEL since 06:12") does not
+#: change at all. Versioning on that list would publish a new version of every open alert on every
+#: position report: on a live Baltic feed that is thousands of versions an hour that assert nothing
+#: new, it would make the correction trail useless for seeing what actually changed, and pillar 2
+#: would be counting them as real business effects. The ids stay in the payload, because the
+#: evidence pack needs them; they simply do not decide whether something was restated (D-097).
+NON_SUBSTANTIVE_KEYS: Final[frozenset[str]] = frozenset({"evidence_event_ids", "evidence_factors"})
+
 
 class SinkError(TidelineError):
     """An effect could not be merged."""
@@ -95,7 +107,8 @@ class Effect:
         Excludes the version, the system time and the superseded flag. Those record when and in
         what order a statement was made, not what it asserts, so two versions that say exactly the
         same thing share a substance digest — which is what lets a correction report honestly that
-        a re-derivation changed nothing.
+        a re-derivation changed nothing. :data:`NON_SUBSTANTIVE_KEYS` is excluded for the same
+        reason one level down: it accrues as evidence arrives without changing the claim.
         """
         return digest_of_mapping(
             {
@@ -104,7 +117,11 @@ class Effect:
                 "subject_key": self.subject_key,
                 "event_ts_ms": self.event_ts_ms,
                 "retracted": self.retracted,
-                "payload": dict(self.payload),
+                "payload": {
+                    key: value
+                    for key, value in self.payload.items()
+                    if key not in NON_SUBSTANTIVE_KEYS
+                },
             }
         )
 

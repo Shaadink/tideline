@@ -9,18 +9,53 @@ on everything it prints.
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
+from tests.conftest import REPO_ROOT
 from tideline.cli import app
 from tideline.common.config import get_settings
+from tideline.common.errors import AdapterError
+from tideline.ingest import live
 from tideline.oracle.receipts import DATA_LABEL, LOCAL_LABEL, ReceiptLog, receipt_dir
 
 pytestmark = pytest.mark.unit
 
 runner = CliRunner()
+
+
+def live_snapshot() -> dict:
+    """Return a captured Digitraffic snapshot, trimmed to keep the CLI tests quick."""
+    path = REPO_ROOT / "tests" / "fixtures" / "live" / "digitraffic_snapshot_1.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["features"] = document["features"][:12]
+    return document
+
+
+def dma_csv(*, rows: int = 4) -> str:
+    """Return a small SYNTHETIC DMA-format CSV, timestamped relative to now.
+
+    Relative rather than fixed: the boundary refuses an event time more than a day from now, and a
+    fixture with a hard-coded date would start failing on its own one morning.
+    """
+    header = (
+        "# Timestamp,Type of mobile,MMSI,Latitude,Longitude,Navigational status,ROT,SOG,COG,"
+        "Heading,IMO,Callsign,Name,Ship type,Cargo type,Width,Length,"
+        "Type of position fixing device,Draught,Destination,ETA,Data source type,A,B,C,D"
+    )
+    start = datetime.now(UTC) - timedelta(hours=1)
+    lines = [header]
+    for index in range(rows):
+        stamp = (start + timedelta(minutes=index)).strftime("%d/%m/%Y %H:%M:%S")
+        lines.append(
+            f"{stamp},Class A,219000001,55.6761{index},12.5683{index},Under way using engine,"
+            "0.0,11.4,183.2,183,9074729,OZSV,SYNTHETIC EDMONTON,Tanker,Unknown,32,200,GPS,12.5,"
+            f"ROTTERDAM,{stamp},AIS,100,100,16,16"
+        )
+    return "\n".join(lines) + "\n"
 
 
 @pytest.fixture
@@ -174,6 +209,98 @@ class TestOracle:
         assert (get_settings().duckdb_path.parent / "s01.duckdb").is_file()
 
 
+class TestIngestLive:
+    """`make ingest-live` - the live feed, bounded so the command ends with a proof.
+
+    The network is replaced by a captured snapshot: a CLI test that depended on Fintraffic being
+    up would fail for reasons nobody here can fix. The real endpoint has its own integration test.
+    """
+
+    def test_it_polls_the_feed_and_reports_what_reached_gold(
+        self, monkeypatch: pytest.MonkeyPatch, data_dir: Path
+    ) -> None:
+        document = live_snapshot()
+        monkeypatch.setattr(live, "fetch_snapshot", lambda **_kwargs: document)
+        result = runner.invoke(app, ["ingest-live", "--polls", "2", "--interval", "0.01"])
+        assert result.exit_code == 0, result.output
+        assert "polled 2 times" in result.output
+        assert "codes in gold.vessel_alerts" in result.output
+        receipt = json.loads(
+            (data_dir / "live" / "digitraffic" / "pipeline_receipt.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        assert receipt["offered"] == 2 * len(document["features"])
+        assert receipt["unaccounted"] == 0
+
+    def test_a_feed_outage_is_reported_rather_than_crashing_the_command(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def explode(**_kwargs: object) -> dict:
+            raise AdapterError("synthetic outage", source="digitraffic")
+
+        monkeypatch.setattr(live, "fetch_snapshot", explode)
+        result = runner.invoke(app, ["ingest-live", "--polls", "2", "--interval", "0.01"])
+        assert result.exit_code == 0, result.output
+        assert "poll(s) failed and were recorded as provider outages" in result.output
+        assert "outage " in result.output
+
+    def test_a_source_that_is_not_live_is_refused(self) -> None:
+        result = runner.invoke(app, ["ingest-live", "--source", "dma"])
+        assert result.exit_code == 2
+        assert "not a live source" in result.output
+
+    def test_a_live_stream_without_a_poller_says_so_instead_of_doing_nothing(self) -> None:
+        # aisstream is a websocket feed. Pretending to poll it would be worse than refusing.
+        result = runner.invoke(app, ["ingest-live", "--source", "aisstream"])
+        assert result.exit_code == 2
+        assert "only digitraffic polls today" in result.output
+
+
+class TestReplay:
+    """`make replay` - a historical file through the same pipeline the live feed uses."""
+
+    def test_it_replays_a_file_and_accounts_for_every_row(self, tmp_path: Path) -> None:
+        path = tmp_path / "aisdk-sample.csv"
+        path.write_text(dma_csv(), encoding="utf-8")
+        result = runner.invoke(
+            app, ["replay", "--path", str(path), "--speed", "0", "--batch-size", "2"]
+        )
+        assert result.exit_code == 0, result.output
+        assert "replaying" in result.output
+        assert "replay: batches=" in result.output
+        assert "ACCEPTED:" in result.output
+
+    def test_the_limit_stops_it_early(self, tmp_path: Path) -> None:
+        path = tmp_path / "aisdk-sample.csv"
+        path.write_text(dma_csv(rows=10), encoding="utf-8")
+        result = runner.invoke(app, ["replay", "--path", str(path), "--speed", "0", "--limit", "3"])
+        assert result.exit_code == 0, result.output
+        assert "offered=3" in result.output
+
+    def test_with_no_file_it_says_where_to_put_one_rather_than_downloading_gigabytes(
+        self,
+    ) -> None:
+        result = runner.invoke(app, ["replay", "--speed", "0"])
+        assert result.exit_code == 2
+        assert "Nothing is downloaded for you" in result.output
+
+    def test_a_path_that_does_not_exist_is_refused(self, tmp_path: Path) -> None:
+        result = runner.invoke(app, ["replay", "--path", str(tmp_path / "absent.csv")])
+        assert result.exit_code == 2
+        assert "no dma file found" in result.output
+
+    def test_a_source_that_reads_no_files_is_refused(self) -> None:
+        result = runner.invoke(app, ["replay", "--source", "digitraffic"])
+        assert result.exit_code == 2
+        assert "not a historical source" in result.output
+
+    def test_a_batch_size_that_is_not_positive_is_refused(self, tmp_path: Path) -> None:
+        result = runner.invoke(app, ["replay", "--batch-size", "0"])
+        assert result.exit_code == 2
+        assert "--batch-size must be positive" in result.output
+
+
 class TestShell:
     """The shape of the command line itself."""
 
@@ -183,6 +310,8 @@ class TestShell:
         assert "proof" in result.output
         assert "oracle" in result.output
         assert "scenarios" in result.output
+        assert "ingest-live" in result.output
+        assert "replay" in result.output
 
     def test_an_unknown_command_is_an_error(self) -> None:
         assert runner.invoke(app, ["sail"]).exit_code != 0

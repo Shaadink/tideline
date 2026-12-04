@@ -26,6 +26,7 @@ from __future__ import annotations
 import abc
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, ClassVar
 
 from tideline.common.licences import SourceRegistration, source_for
@@ -127,6 +128,15 @@ class HistoricalAisAdapter(AisAdapter):
     @abc.abstractmethod
     def read_rows(self, handle: Any) -> Iterator[Mapping[str, Any]]:
         """Yield raw payload mappings from an open file-like object."""
+
+    def read_file(self, path: Path, *, receiver: str | None = None) -> Iterator[RawDelivery]:
+        """Yield deliveries from a historical file on disk.
+
+        ``utf-8-sig`` because both national publishers ship a byte-order mark, and a BOM left in
+        place renames the first column - which silently loses every timestamp in the file.
+        """
+        with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
+            yield from self.deliveries_from_rows(self.read_rows(handle), receiver=receiver)
 
     def deliveries_from_rows(
         self,

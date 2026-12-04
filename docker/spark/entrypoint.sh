@@ -5,7 +5,7 @@ set -euo pipefail
 CONF_DIR="${SPARK_HOME:-/opt/spark}/conf"
 GENERATED="${CONF_DIR}/spark-env-generated.conf"
 
-: "${TIDELINE_S3_ENDPOINT:=http://minio:9000}"
+: "${TIDELINE_S3_ENDPOINT:=http://seaweedfs:8333}"
 : "${TIDELINE_S3_ACCESS_KEY:=tideline}"
 : "${TIDELINE_S3_SECRET_KEY:=tideline-dev-secret}"
 : "${TIDELINE_KAFKA_BOOTSTRAP:=redpanda:9092}"

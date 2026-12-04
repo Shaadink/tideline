@@ -1,0 +1,25 @@
+{
+  "_comment": "Local-only credentials for the development object store. They match the defaults in .env.example and are the same two strings committed in docker/compose.yml; nothing here is a real secret, and the cloud deployment authenticates with a managed identity instead (no key exists there at all). Anonymous access is deliberately absent: the pipeline should fail the same way locally as it would in Azure if it forgets to authenticate.",
+  "identities": [
+    {
+      "name": "tideline",
+      "credentials": [
+        {
+          "accessKey": "tideline",
+          "secretKey": "tideline-dev-secret"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    },
+    {
+      "name": "tideline-reader",
+      "credentials": [
+        {
+          "accessKey": "tideline-reader",
+          "secretKey": "tideline-dev-reader"
+        }
+      ],
+      "actions": ["Read", "List"]
+    }
+  ]
+}

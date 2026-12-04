@@ -19,7 +19,6 @@ from __future__ import annotations
 import csv
 from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any, ClassVar, Final
 
 from tideline.common.timeutil import to_epoch_ms
@@ -116,11 +115,6 @@ class MarineCadastreAdapter(HistoricalAisAdapter):
                 for key, value in row.items()
                 if key is not None
             }
-
-    def read_file(self, path: Path, *, receiver: str | None = None) -> Iterator[Any]:
-        """Yield deliveries from a MarineCadastre CSV file on disk."""
-        with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
-            yield from self.deliveries_from_rows(self.read_rows(handle), receiver=receiver)
 
 
 def _message_type(transceiver_class: Any) -> int | None:

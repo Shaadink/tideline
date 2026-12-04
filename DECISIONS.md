@@ -645,3 +645,74 @@ better, because a restore proves the backups are real while a warm copy only pro
 Bronze is not replicated: it is reproducible from the source feeds, and replicating it would cost
 more than re-ingesting it.
 
+**D-094 - The local object store is SeaweedFS, not MinIO.** `make up-core` broke: `minio/minio`
+and `minio/mc` now answer "pull access denied" without a login, and the Bitnami and quay.io mirrors
+are gone too. SeaweedFS 3.80 serves an S3 gateway on 8333 from one container, which is what the
+pipeline actually needs. What it costs is written down rather than quietly dropped: bucket
+versioning and object-lock (WORM for evidence packs, R3) are S3 API calls rather than `weed shell`
+commands, so the lake module applies them through the S3 API; and the quarantine purge is enforced
+by `tideline.ingest.quarantine` itself, which is where that rule belongs anyway, since a lifecycle
+policy on one store proves nothing about the same code running against ADLS.
+
+**D-095 - SeaweedFS is started with `-ip.bind=0.0.0.0`.** By default every listener binds only to
+the container's own address, so a healthcheck on `localhost` is refused while the service is
+perfectly up. The container then reports unhealthy, `depends_on: service_healthy` holds back the
+bucket init, and the whole core profile fails to start for a reason nothing in the logs explains.
+A test asserts the flag and the healthcheck together, because the two are only correct as a pair.
+
+**D-096 - One corrector and one sink behind both Gold publishers.** `GoldPublisher` owns the
+silence lifecycle (`DARK_GAP`) because only it can split and withdraw a window when late data lands
+inside one; `AlertPublisher` owns every other code. In the live pipeline both write through the same
+`LateCorrector`, so `gold.vessel_alerts` holds every alert type under a single correction log and
+the two can never disagree about what Gold currently says.
+
+**D-097 - Accrued evidence is not substance.** Running the live feed against real data exposed this:
+of 31 alerts standing after one poll, 31 were "revised" on the next one, and the diff was that the
+evidence list had grown by one event id. The claim ("in Helsinki since 06:12") had not changed at
+all. Versioning on that would publish a new version of every open alert on every position report -
+thousands an hour on a national feed - make the correction trail useless for seeing what actually
+changed, and have pillar 2 count them all as real business effects. So
+`streaming.sinks.NON_SUBSTANTIVE_KEYS` keeps `evidence_event_ids` and `evidence_factors` out of the
+substance digest, and `detect.publish.PROVENANCE_FACTORS` moves the `positions` and `samples`
+factors into `evidence_factors` when an alert is published. Both stay in the payload, because the
+evidence pack needs them; they simply do not decide whether something was restated. After the
+change the same two snapshots give 30 unchanged and 1 revised, and the one revision is a real
+difference. A count that *is* the finding - `frozen_position_reports`, `contradictory_pairs` -
+stays substantive.
+
+**D-098 - A code the engine can raise is a code some publisher owns.** The first live run produced
+376 `DARK_GAP` findings, the alert publisher excluded them all because the silence lifecycle owns
+that code, and the silence lifecycle never heard about them: 376 findings accounted for as
+"excluded" and owned by nobody. Rather than filter after the fact, `DetectionEngine` now takes
+`skip_codes` and does not run the detector at all, and `LivePipeline` refuses at construction time
+an engine whose codes overlap what the publisher excludes. A finding produced and then dropped is a
+finding nothing accounts for, and the receipt would have reported it as handled.
+
+**D-099 - `ingest-live` polls a fixed number of times.** A bounded loop rather than `while True`,
+so the command always ends by verifying Bronze, the correction chain and the conservation equation
+instead of needing to be killed. A long-running ingest is the same loop with a larger count, which
+is what the deployed worker uses. The default interval is 30 s: the Digitraffic snapshot refreshes
+about once a minute, and polling faster only produces more rows the boundary labels DUPLICATE.
+
+**D-100 - A failed poll becomes an outage window, never an exception.** Each failure is recorded in
+an `OutageLog` and handed to the dark-gap detector on the next poll, merged with the previous one
+when it falls within two poll intervals. The grace is an interval rather than a constant because a
+feed polled every thirty seconds that fails twice a minute apart was never up in between, while an
+hourly one might have been. This is chaos scenario 8 in the live lane: the first thing an unhandled
+feed outage produces is a dark-fleet alert for every hull the feed covered, which is the fastest way
+to teach an investigator to ignore the product.
+
+**D-101 - The live path is tested against captured real snapshots.** Two real Digitraffic
+documents, taken minutes apart and trimmed to sixty vessels, live in `tests/fixtures/live` labelled
+CAPTURED REPLAY with their source and CC BY 4.0 licence. Synthetic tracks agree with the detectors
+by construction; the version churn above only appeared against the real thing. One `integration`
+test calls Fintraffic for real and checks the assumptions a fixture cannot: that the endpoint still
+exists, still returns a feature collection, and still carries `timestampExternal` - the field the
+whole event-time design rests on. It skips rather than fails when the network is down, because a
+red suite that means "no signal" teaches people to ignore red suites.
+
+**D-102 - `add_logger_name` is not in the logging pipeline.** It reads `.name` off the underlying
+logger, and this configuration prints through a `PrintLogger`, which has none - so the first line
+anything logged crashed the process. `get_logger` binds the module name itself, so every line still
+carries one. The CLI configures logging in `main()` rather than at import: a library that configures
+the root logger when imported is a library that fights every program embedding it.

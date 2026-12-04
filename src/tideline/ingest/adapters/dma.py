@@ -22,7 +22,6 @@ from __future__ import annotations
 import csv
 from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any, ClassVar, Final
 
 from tideline.common.timeutil import to_epoch_ms
@@ -126,11 +125,6 @@ class DmaAdapter(HistoricalAisAdapter):
         reader = csv.DictReader(handle)
         for row in reader:
             yield {key: value for key, value in row.items() if key is not None}
-
-    def read_file(self, path: Path, *, receiver: str | None = None) -> Iterator[Any]:
-        """Yield deliveries from a DMA CSV file on disk."""
-        with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
-            yield from self.deliveries_from_rows(self.read_rows(handle), receiver=receiver)
 
 
 #: DMA publishes navigational status as text; ITU-R M.1371 numbers them.

@@ -102,4 +102,18 @@ is a configuration change, not a rewrite.
 - **Ownership edges are community-sourced.** Beyond the owners a sanctions list names in its own
   entry, ownership comes from Wikidata at confidence 0.6 (D-083). A commercial ownership database
   would arrive through the same adapter; none is licensed here (item 2).
-
+- **The local object store has no bucket versioning or object lock yet.** SeaweedFS replaced MinIO
+  (D-094) and applies those through the S3 API rather than its shell, so the lake module sets them;
+  until it does, WORM for evidence packs (R3) is enforced by the code that writes them and not by
+  the store. In Azure it is a storage account setting.
+- **DuckDB cannot reach the local object store on this machine.** The `httpfs` extension is blocked
+  by Windows Application Control, so the oracle reads local files, and anything that must talk S3
+  does it through boto3 or the Spark container. Nothing about the proof depends on it.
+- **A cold start does not alert on silence it has never seen.** A hull whose first observation is
+  already hours stale raises no dark gap until it has been seen twice, because one ping from a
+  never-before-trusted MMSI is as likely to be a decoding artefact as a vessel. A process that has
+  been running catches it; a process that just started does not, and the control tower's coverage
+  banner is how an investigator can tell which they are looking at.
+- **The live feed is one country.** Digitraffic covers Finnish waters, free and without a key. The
+  other national feeds are wired as adapters; the global picture needs licensed satellite AIS,
+  which is item 1 of the five paid capabilities.

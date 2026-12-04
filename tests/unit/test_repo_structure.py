@@ -145,7 +145,7 @@ class TestCompose:
             for name, spec in services.items()
             if isinstance(spec, dict) and "core" in (spec.get("profiles") or [])
         }
-        for required in ("redpanda", "minio", "postgres", "spark"):
+        for required in ("redpanda", "seaweedfs", "postgres", "spark"):
             assert required in core, f"{required} must be in the core profile"
 
     def test_every_service_caps_its_memory(self, repo_root: Path) -> None:
@@ -163,6 +163,79 @@ class TestCompose:
             if "memory" not in limits:
                 uncapped.append(name)
         assert uncapped == [], f"services without a memory limit: {uncapped}"
+
+
+class TestObjectStore:
+    """The local S3 store, which is SeaweedFS rather than MinIO (D-094)."""
+
+    @staticmethod
+    def _compose(repo_root: Path) -> dict[str, object]:
+        return TestCompose._compose(repo_root)
+
+    def test_nothing_still_points_at_minio(self, repo_root: Path) -> None:
+        """MinIO's images stopped being pullable without a login, so it is gone (D-094).
+
+        A leftover reference is worse than none: it would send one component at a host that does
+        not exist while the rest of the stack came up healthy. Prose that explains the switch is
+        fine and wanted; what must not survive is a hostname, an image or an environment variable.
+        """
+        live = ("minio:", "minio/", "MINIO_", "minio.", "@minio")
+        offenders: list[str] = []
+        candidates = [*sorted(repo_root.glob("docker/**/*")), repo_root / ".env.example"]
+        for path in candidates:
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            if any(marker in text for marker in live):
+                offenders.append(str(path.relative_to(repo_root)))
+        assert offenders == [], f"these still reach for MinIO: {offenders}"
+
+    def test_the_object_store_binds_where_its_healthcheck_looks(self, repo_root: Path) -> None:
+        """SeaweedFS binds to the container's own address unless told otherwise (D-095).
+
+        Without `-ip.bind`, every listener refuses a connection on localhost, so the container
+        reports unhealthy while being perfectly up - and `depends_on: service_healthy` then stops
+        the rest of the core profile from starting at all.
+        """
+        services = self._compose(repo_root)["services"]
+        assert isinstance(services, dict)
+        store = services["seaweedfs"]
+        assert isinstance(store, dict)
+        command = [str(item) for item in store["command"]]
+        assert "-ip.bind=0.0.0.0" in command
+        test = store["healthcheck"]["test"]
+        assert any("localhost" in str(item) for item in test)
+
+    def test_the_bucket_script_creates_every_bucket_the_code_expects(self, repo_root: Path) -> None:
+        from tideline.common.config import Settings
+
+        script = (repo_root / "docker" / "seaweedfs" / "create-buckets.sh").read_text(
+            encoding="utf-8"
+        )
+        settings = Settings()
+        for bucket in (
+            settings.s3_bucket_lake,
+            settings.s3_bucket_evidence,
+            settings.s3_bucket_quarantine,
+            settings.s3_bucket_proof,
+        ):
+            assert bucket in script, f"{bucket} is configured but never created"
+
+    def test_the_local_credentials_say_they_are_local(self, repo_root: Path) -> None:
+        """The dev store has keys; the cloud has a managed identity and no key at all.
+
+        Committed strings that look like credentials have to say why they are harmless, or the
+        next person to read them cannot tell this from a leak.
+        """
+        config = json.loads(
+            (repo_root / "docker" / "seaweedfs" / "s3.json").read_text(encoding="utf-8")
+        )
+        assert "local" in config["_comment"].lower()
+        assert "managed identity" in config["_comment"].lower()
+        # Anonymous access is deliberately absent: the pipeline should fail locally the same way
+        # it would in Azure if it forgot to authenticate.
+        names = {identity["name"] for identity in config["identities"]}
+        assert "anonymous" not in names
 
 
 class TestTodo:

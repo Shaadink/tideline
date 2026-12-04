@@ -40,6 +40,18 @@ from tideline.streaming.sinks import FIRST_VERSION, Effect, InMemoryVersionedSin
 #: silence, because only it can retract and split a window as late data arrives.
 DEFAULT_EXCLUDED_CODES: Final[frozenset[DetectionCode]] = frozenset({DetectionCode.DARK_GAP})
 
+#: Factors that count how much evidence has accrued rather than stating what was found.
+#:
+#: A still-open finding gains a position on every ping. "Two positions" instead of "one" is not a
+#: different claim about the vessel, so versioning on it would restate every open alert on every
+#: report. They are moved out of ``factors`` into ``evidence_factors``, which
+#: :data:`~tideline.streaming.sinks.NON_SUBSTANTIVE_KEYS` keeps out of the substance digest: the
+#: investigator still sees the count, and the correction trail stays a record of changes (D-097).
+#:
+#: A count that *is* the finding - ``frozen_position_reports``, ``contradictory_pairs`` - stays
+#: where it is. Those are the evidence and the claim at once.
+PROVENANCE_FACTORS: Final[frozenset[str]] = frozenset({"positions", "samples"})
+
 
 @dataclass(frozen=True, slots=True)
 class AlertPublishReceipt:
@@ -114,6 +126,18 @@ def alert_effect(finding: Finding) -> Effect:
     """
     payload = finding.to_row()
     payload.pop("alert_id", None)
+    factors = payload.get("factors")
+    if isinstance(factors, list):
+        payload["factors"] = [
+            factor
+            for factor in factors
+            if not (isinstance(factor, Mapping) and factor.get("name") in PROVENANCE_FACTORS)
+        ]
+        payload["evidence_factors"] = [
+            factor
+            for factor in factors
+            if isinstance(factor, Mapping) and factor.get("name") in PROVENANCE_FACTORS
+        ]
     return Effect(
         effect_id=finding.alert_id,
         code=str(finding.code),

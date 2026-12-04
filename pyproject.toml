@@ -166,7 +166,7 @@ markers = [
   "unit: fast pure-python tests",
   "property: hypothesis property tests",
   "contract: contract/compatibility tests",
-  "integration: needs docker/testcontainers",
+  "integration: needs docker/testcontainers, or the public internet",
   "clock: deterministic clock-advance tests (no sleeps)",
   "chaos: chaos scenario + three-pillar proof tests",
   "security: persona / negative authorisation tests",

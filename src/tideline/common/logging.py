@@ -99,7 +99,9 @@ def configure_logging(*, force: bool = False) -> None:
     shared_processors: list[structlog.typing.Processor] = [
         structlog.contextvars.merge_contextvars,
         structlog.stdlib.add_log_level,
-        structlog.stdlib.add_logger_name,
+        # Not `structlog.stdlib.add_logger_name`: it reads `.name` off the underlying logger, and
+        # this configuration prints through a PrintLogger, which has none. `get_logger` binds the
+        # module name itself, so every line still carries one.
         structlog.processors.TimeStamper(fmt="iso", utc=True, key="timestamp"),
         structlog.processors.StackInfoRenderer(),
         _add_trace_context,
@@ -137,6 +139,7 @@ def get_logger(name: str, **initial: Any) -> structlog.stdlib.BoundLogger:
     configure_logging()
     settings = get_settings()
     logger: structlog.stdlib.BoundLogger = structlog.get_logger(name).bind(
+        logger=name,
         service=settings.service_name,
         env=settings.env,
         **initial,
