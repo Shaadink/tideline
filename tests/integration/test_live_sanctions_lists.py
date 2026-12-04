@@ -24,9 +24,12 @@ they identify the software and nobody's identity.
 
 from __future__ import annotations
 
+from pathlib import Path
+from typing import Final
+
 import pytest
 
-from tideline.common.config import Settings, get_settings
+from tideline.common.config import Settings
 from tideline.reference.sanctions.base import ParseResult, SanctionsSnapshot
 from tideline.reference.sanctions.models import ListId, SubjectType
 from tideline.reference.sanctions.snapshot import (
@@ -57,10 +60,26 @@ MARITIME_LISTS: tuple[ListId, ...] = (ListId.OFAC_SDN, ListId.UK_SANCTIONS)
 MIN_BYTES: int = 100_000
 
 
-def _download(list_id: ListId) -> SanctionsSnapshot:
+#: The repository root, for the dotenv below.
+REPO_ROOT: Final[Path] = Path(__file__).resolve().parents[2]
+
+
+def machine_settings() -> Settings:
+    """The machine's real configuration, dotenv included.
+
+    The unit suite is deliberately hermetic: ``conftest`` strips every ``TIDELINE_*`` variable
+    and points the settings at a dotenv that does not exist, so no test result depends on what
+    a developer happens to have configured (D-118). These tests are the exception that proves
+    the rule - a test whose whole purpose is to call the real publisher needs the real
+    credential - so this one asks for it explicitly rather than by accident.
+    """
+    return Settings(_env_file=REPO_ROOT / ".env")
+
+
+def _download(list_id: ListId, *, settings: Settings | None = None) -> SanctionsSnapshot:
     """Fetch one list, skipping rather than failing when the publisher cannot be reached."""
     try:
-        return fetch_snapshot(list_id, timeout_seconds=300.0)
+        return fetch_snapshot(list_id, timeout_seconds=300.0, settings=settings)
     except SnapshotError as exc:  # pragma: no cover - depends on the network
         pytest.skip(f"{list_id} is not reachable: {exc}")
 
@@ -160,15 +179,48 @@ class TestTheListThatNeedsTheOwnersAccount:
     """The EU FSF export, which refuses an anonymous request (D-114)."""
 
     def test_the_eu_list_is_fetched_only_when_a_token_is_configured(self) -> None:
-        settings: Settings = get_settings()
+        settings = machine_settings()
         if not settings.eu_sanctions_token.get_secret_value().strip():
             pytest.skip(
                 "no TIDELINE_EU_SANCTIONS_TOKEN: the EU FSF download needs the user id of an "
                 "account on the EU FSF portal, which is the owner's credential to create"
             )
-        snapshot = _download(ListId.EU_SANCTIONS)
+        snapshot = _download(ListId.EU_SANCTIONS, settings=settings)
         assert len(snapshot.body) > MIN_BYTES
-        assert "token" not in snapshot.origin
         result = adapter_for(ListId.EU_SANCTIONS).parse(snapshot)
-        assert result.seen > 0
+        assert result.seen > 1_000
         assert result.unaccounted == 0
+
+    def test_the_token_is_never_written_into_the_record_of_the_download(self) -> None:
+        # A credential in a snapshot's origin is a credential in every manifest entry, evidence
+        # pack and log line that quotes one.
+        settings = machine_settings()
+        if not settings.eu_sanctions_token.get_secret_value().strip():
+            pytest.skip("no TIDELINE_EU_SANCTIONS_TOKEN configured")
+        snapshot = _download(ListId.EU_SANCTIONS, settings=settings)
+        token = settings.eu_sanctions_token.get_secret_value()
+        assert "token" not in snapshot.origin
+        assert token not in snapshot.origin
+        assert token not in str(snapshot.to_row())
+
+    def test_a_company_imo_number_never_becomes_a_hull(self) -> None:
+        # The EU labels an IMO company number "IMO (vessel identification)" on records that are
+        # plainly shipping companies: 39 of the 41 in this publication. A hull join on one of
+        # those files somebody else's sanction against an innocent vessel (D-117).
+        from tideline.entity.imo_checksum import is_valid_imo
+
+        settings = machine_settings()
+        if not settings.eu_sanctions_token.get_secret_value().strip():
+            pytest.skip("no TIDELINE_EU_SANCTIONS_TOKEN configured")
+        result = adapter_for(ListId.EU_SANCTIONS).parse(
+            _download(ListId.EU_SANCTIONS, settings=settings)
+        )
+        hulls = [item for item in result.assertions if item.imo is not None]
+        assert hulls, "the EU list designates ships; none arrived with an IMO"
+        assert all(is_valid_imo(item.imo) for item in hulls), [item.imo for item in hulls]
+        kept = [
+            item
+            for item in result.assertions
+            if (item.raw_entry or {}).get("imo_company_number") is not None
+        ]
+        assert kept, "the company numbers were dropped rather than kept as evidence"

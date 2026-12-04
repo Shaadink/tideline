@@ -64,6 +64,7 @@ from tideline.detect.dark_gap import OutageWindow
 from tideline.detect.engine import DetectionEngine, DetectionReceipt, VesselEvidence
 from tideline.detect.identity import IdentityObservation
 from tideline.detect.publish import DEFAULT_EXCLUDED_CODES, AlertPublisher, AlertPublishReceipt
+from tideline.detect.sar_match import SarSweep
 from tideline.ingest.dispositions import DispositionRecord
 from tideline.ingest.envelope import RawDelivery
 from tideline.ingest.producer import AisPublisher, InMemorySink, MessageSink
@@ -525,6 +526,7 @@ class LivePipeline:
         deliveries: Sequence[RawDelivery],
         *,
         outages: Sequence[OutageWindow] = (),
+        sweeps: Sequence[SarSweep] = (),
     ) -> BatchOutcome:
         """Run one micro-batch of deliveries through every stage.
 
@@ -532,6 +534,11 @@ class LivePipeline:
             deliveries: what the adapter produced for this batch.
             outages: periods in which the feed itself was down, so its silence is not blamed on
                 the vessels it covers. A live caller passes what its own poller observed.
+            sweeps: radar scenes whose contacts are to be matched against the AIS picture
+                (feature M3-SAR). A sweep widens the evidence to every hull the pipeline holds,
+                not just the hulls this batch touched: a contact must be checked against
+                everything that was reporting nearby, and a hull that reported ten minutes ago
+                and not since is exactly the hull a dark contact might be.
 
         Returns:
             The batch's outcome, already proved conserved.
@@ -589,8 +596,10 @@ class LivePipeline:
         # The engine is given only the hulls this batch touched. Nothing else has changed, so
         # re-evaluating them would spend time to re-derive findings that already stand - and the
         # trailing-silence check is exactly what `until_ms` is for.
-        evidence = self._windows.evidence_for(touched)
-        result = self._engine.evaluate(evidence, outages=outages, until_ms=watermark or None)
+        evidence = self._windows.evidence_for(self._windows.hulls() if sweeps else touched)
+        result = self._engine.evaluate(
+            evidence, outages=outages, until_ms=watermark or None, sweeps=sweeps
+        )
         alerts = self._alerts.publish(result)
 
         outcome = BatchOutcome(

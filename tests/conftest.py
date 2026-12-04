@@ -58,6 +58,11 @@ def _hermetic_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[N
         if key.startswith("TIDELINE_"):
             monkeypatch.delenv(key, raising=False)
 
+    # Point the settings at a dotenv that does not exist. Stripping TIDELINE_* from the
+    # environment is not enough on its own: `Settings` also reads the repository's `.env`, which
+    # on a developer's machine holds real values - and, since the EU list needed one, a real
+    # credential (D-118).
+    monkeypatch.setenv("TIDELINE_ENV_FILE", str(tmp_path / "no-such.env"))
     monkeypatch.setenv("TIDELINE_ENV", "test")
     monkeypatch.setenv("TIDELINE_SEED", str(SEED))
     monkeypatch.setenv("TIDELINE_DATA_DIR", str(tmp_path / "data"))

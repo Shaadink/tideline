@@ -32,6 +32,28 @@
     <subjectType code="enterprise" classificationCode="E"/>
     <nameAlias wholeName="EMBER MARITIME SERVICES LTD"/>
   </sanctionEntity>
+  <!-- An enterprise carrying an IMO *company* number: seven digits, labelled "imo" by the
+       publisher exactly as a hull would be, and failing the hull check digit. 39 of the 41 IMO
+       identifications in the real December 2026 publication look like this. -->
+  <sanctionEntity logicalId="900005" euReferenceNumber="EU.SYN.5">
+    <regulation regulationType="new" publicationDate="2026-10-01" numberTitle="2026/0002"
+                programme="SYN-FIN"/>
+    <subjectType code="enterprise" classificationCode="E"/>
+    <nameAlias wholeName="SYNTHETIC SHIPPING COMPANY"
+               function="Registered owner of the NORDIC EMBER"/>
+    <identification identificationTypeCode="imo" identificationTypeDescription="IMO (vessel identification)" number="5342883"/>
+  </sanctionEntity>
+  <!-- A ship the EU had to publish as an enterprise, because its schema has no vessel type.
+       The record says what it is, and the IMO passes its check digit. -->
+  <sanctionEntity logicalId="900006" euReferenceNumber="EU.SYN.6">
+    <regulation regulationType="new" publicationDate="2026-10-01" numberTitle="2026/0003"
+                programme="SYN-MAR"/>
+    <subjectType code="enterprise" classificationCode="E"/>
+    <nameAlias wholeName="SECOND EMBER">
+      <remark>Type of ship: oil tanker</remark>
+    </nameAlias>
+    <identification identificationTypeCode="imo" number="9164275"/>
+  </sanctionEntity>
   <sanctionEntity designationDetails="">
     <regulation regulationType="new" publicationDate="2026-10-01" numberTitle="2026/0002"
                 programme="SYN-FIN"/>

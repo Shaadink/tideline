@@ -24,7 +24,6 @@ from xml.etree import ElementTree
 
 from defusedxml.ElementTree import fromstring as parse_xml
 
-from tideline.entity.imo_checksum import is_valid_imo
 from tideline.reference.sanctions.base import (
     RejectedEntry,
     SanctionsAdapter,
@@ -33,8 +32,8 @@ from tideline.reference.sanctions.base import (
     SubjectEntry,
     clean_text,
     guard_xml,
+    hull_imo,
     parse_date_ms,
-    parse_imo,
     unique,
 )
 from tideline.reference.sanctions.models import ListId, Measure, SubjectType
@@ -83,8 +82,7 @@ def imo_in_text(text: str | None) -> int | None:
     found = {match.group(1) for match in IMO_PATTERN.finditer(text)}
     if len(found) != 1:
         return None
-    number = parse_imo(found.pop())
-    return number if is_valid_imo(number) else None
+    return hull_imo(found.pop())
 
 
 class UnSanctionsAdapter(SanctionsAdapter):

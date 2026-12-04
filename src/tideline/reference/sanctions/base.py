@@ -31,6 +31,7 @@ from tideline.common.errors import ProofFailure, TidelineError
 from tideline.common.hashing import sha256_hex
 from tideline.common.licences import SourceFidelity, source_for
 from tideline.common.timeutil import SENTINEL_END_MS, to_epoch_ms
+from tideline.entity.imo_checksum import is_valid_imo
 from tideline.reference.sanctions.models import (
     ListId,
     Measure,
@@ -541,6 +542,27 @@ def flag_code(name: str | None) -> str | None:
     if len(text) == 2 and text.isalpha():
         return text.upper()
     return FLAG_CODES.get(text.casefold())
+
+
+def hull_imo(value: Any) -> int | None:
+    """Return *value* as a ship's IMO number, or None when it is not one.
+
+    IMO issues two kinds of seven-digit number: one for hulls and one for **companies and
+    registered owners**. Publishers write both under a label that says "IMO", and the EU goes
+    further and calls the company number ``identificationTypeCode="imo"``,
+    ``"IMO (vessel identification)"``, on a record whose subject is plainly a shipping company.
+    Twenty-six of the thirty such numbers in the EU's December 2026 publication were companies;
+    fifteen of the seventeen in the UN's were (D-112, D-117).
+
+    The hull check digit separates them: company numbers do not satisfy it and hulls do. So a
+    number read from a subject that the publisher has *not* typed as a vessel is accepted as a
+    hull only when it checks out. On a record the publisher typed as a vessel, use
+    :func:`parse_imo` instead and keep what was published, bad check digit and all: there the
+    publisher has stated what the number is, and dropping it would lose the entry's only join
+    key over a typo.
+    """
+    number = parse_imo(value)
+    return number if is_valid_imo(number) else None
 
 
 def unique(values: Sequence[str | None]) -> tuple[str, ...]:

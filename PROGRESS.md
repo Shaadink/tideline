@@ -574,3 +574,43 @@ unattended. Everything else about the EU adapter is finished and tested; one env
 turns it on.
 
 **Next:** module 12 - M3-SAR, then M6-M12 and the rest of Day 2.
+
+### Module 12 - M3-SAR and D6: the detector whose evidence is an absence
+
+Dark-SAR is the eleventh code and the last one that had never reached Gold. It is also the one
+with the most ways to be quietly wrong, because a claim about absence fails silently.
+
+Built scene-first. The Copernicus Data Space Ecosystem catalogue serves Sentinel-1 footprints and
+sensing times over OData **with no account and no credential** - checked against the live service,
+not assumed - so the coverage half of every dark-SAR claim is real mission data and a finding can
+name the acquisition behind it. The detections are the half that needs the imagery, an account and
+a gigabyte a scene, so they come through an adapter: a real export when an operator supplies one,
+SYNTHETIC and labelled otherwise. No scene is ever generated (D-116).
+
+The matcher refuses to speak three times over: outside the footprint, during an AIS outage, and
+about identity. It matches hulls at the scene's *instant* by interpolating along the track,
+because ten minutes at twelve knots is 3.7 km - four times the matching radius - and a matcher
+comparing against last-known positions would invent dark vessels out of ordinary reporting
+intervals. Every detection is matched, raised, or excluded with a reason.
+
+Then the owner supplied the EU FSF token, which turned the fifth sanctions list on and promptly
+exposed two more things:
+
+- **The EU labels IMO company numbers "IMO (vessel identification)"** on records that are plainly
+  shipping companies - 39 of 41 in this publication. The check digit catches most, but two company
+  numbers passed it by coincidence, so a number is read as a hull only when the check digit passes
+  *and* the record describes a ship. The result is the two real ships in the list, Unica and New
+  Konk, and the company numbers kept as evidence rather than as join keys (D-117).
+- **The test suite was reading the developer's `.env`.** Stripping `TIDELINE_*` was not enough;
+  `Settings` reads the dotenv too. A real credential landing in `.env` made a hermetic test fail,
+  which is the mild version of what that hole allows. The suite now points at a dotenv that does
+  not exist, and the integration tests ask for the real one by name (D-118).
+
+| gate | state |
+|----|----|
+| `make test` | green, 1,936 tests |
+| `pytest -m integration` | 30 passed, 0 skipped - all five sanctions lists and Copernicus, live |
+| `make lint`, `make type` | green (mypy strict, 100 files) |
+| every detection code reaches `gold.vessel_alerts` | 11 of 11, nothing deferred |
+
+**Next:** module 13 - M6 onwards.

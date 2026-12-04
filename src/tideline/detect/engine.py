@@ -30,6 +30,7 @@ from tideline.detect.identity import IdentityDetector, IdentityObservation
 from tideline.detect.loiter import LoiterDetector
 from tideline.detect.port_calls import PortCallDetector
 from tideline.detect.rules import RuleSet, default_rules
+from tideline.detect.sar_match import SarMatcher, SarMatchResult, SarSweep
 from tideline.detect.spoof import SpoofDetector
 from tideline.detect.sts_h3 import StsDetector
 from tideline.detect.zones import ZoneDetector
@@ -109,6 +110,10 @@ class DetectionResult:
 
     findings: tuple[Finding, ...]
     receipt: DetectionReceipt
+    #: One per radar scene evaluated, each accounting for every detection in it. Empty when the
+    #: evaluation had no SAR evidence, which is the usual case: Sentinel-1 revisits a given patch
+    #: of sea every few days, and the AIS lane runs every thirty seconds.
+    sar: tuple[SarMatchResult, ...] = ()
 
     def of_code(self, code: DetectionCode) -> tuple[Finding, ...]:
         """Return the findings of one code."""
@@ -134,6 +139,7 @@ ALL_CODES: Final[tuple[DetectionCode, ...]] = (
     DetectionCode.ZONE_ENTRY,
     DetectionCode.LOITERING,
     DetectionCode.IDENTITY_CLONE,
+    DetectionCode.DARK_SAR,
     DetectionCode.DATA_QUALITY,
 )
 
@@ -177,6 +183,7 @@ class DetectionEngine:
         self._identity = IdentityDetector(rules=self._rules, ports=resolved_ports)
         self._clone = CloneDetector(rules=self._rules)
         self._sts = StsDetector(rules=self._rules, zones=resolved_zones)
+        self._sar = SarMatcher(rules=self._rules)
 
     @property
     def rules(self) -> RuleSet:
@@ -199,13 +206,18 @@ class DetectionEngine:
         *,
         outages: Sequence[OutageWindow] = (),
         until_ms: int | None = None,
+        sweeps: Sequence[SarSweep] = (),
     ) -> DetectionResult:
-        """Run every detector over every hull, and the pairwise detector over all of them.
+        """Run every detector over every hull, and the cross-hull detectors over all of them.
 
         Args:
             evidence: one entry per hull.
             outages: provider outages, so their silence is not blamed on a vessel.
             until_ms: evaluate trailing silence as if the clock had reached here.
+            sweeps: radar scenes and the contacts in them, for the dark-SAR match. A sweep is
+                evaluated against the same evidence the other detectors see, so a contact is
+                matched against the AIS picture as it was known at that moment and not against
+                a later, fuller one.
 
         Returns:
             The findings, sorted, with a receipt that accounts for every one produced.
@@ -218,6 +230,20 @@ class DetectionEngine:
         mmsis = {hull.vessel_key: hull.mmsi for hull in evidence if hull.mmsi is not None}
         if len(tracks) > 1 and DetectionCode.STS_MEETING not in self._skip:
             produced.extend(self._sts.detect(tracks, rules=self._rules, mmsis=mmsis))
+
+        sar_results: list[SarMatchResult] = []
+        if sweeps and DetectionCode.DARK_SAR not in self._skip:
+            for sweep in sweeps:
+                result = self._sar.match(
+                    sweep.scene,
+                    sweep.detections,
+                    tracks,
+                    rules=self._rules,
+                    mmsis=mmsis,
+                    outages=outages,
+                )
+                sar_results.append(result)
+                produced.extend(result.findings)
 
         kept = [finding for finding in produced if finding.severity >= self._min_severity]
         suppressed = len(produced) - len(kept)
@@ -236,7 +262,7 @@ class DetectionEngine:
             by_code=by_code,
         )
         receipt.assert_conserved()
-        return DetectionResult(findings=findings, receipt=receipt)
+        return DetectionResult(findings=findings, receipt=receipt, sar=tuple(sar_results))
 
     def _for_hull(
         self,

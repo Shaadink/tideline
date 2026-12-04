@@ -236,7 +236,7 @@ class TestEu:
         result = EuSanctionsAdapter().parse(
             snapshot("eu_fsd_sample.xml", list_id=ListId.EU_SANCTIONS)
         )
-        assert result.seen == 5
+        assert result.seen == 7
         assert result.unaccounted == 0
         # One entity with no key, one with a key and no name: both are reported, neither is
         # dropped, because a designation TIDELINE failed to read is indistinguishable from a
@@ -260,6 +260,42 @@ class TestEu:
         )
         vessel = next(item for item in result.assertions if item.imo == 9164263)
         assert vessel.valid_from_ms == parse_date_ms("2026-11-21")
+
+    def test_a_company_imo_number_does_not_become_a_hull(self) -> None:
+        # The EU labels an IMO *company* number "IMO (vessel identification)" on records that
+        # are plainly shipping companies. A hull join on one files somebody else's sanction
+        # against an innocent vessel (D-117).
+        result = EuSanctionsAdapter().parse(
+            snapshot("eu_fsd_sample.xml", list_id=ListId.EU_SANCTIONS)
+        )
+        company = next(item for item in result.assertions if item.subject_key == "eu:900005")
+        assert company.imo is None
+        assert company.subject_type is SubjectType.ENTITY
+        assert (company.raw_entry or {})["imo_company_number"] == "5342883", (
+            "the publisher said it; it belongs in the evidence, just not in the join key"
+        )
+
+    def test_a_ship_the_eu_had_to_publish_as_an_enterprise_is_still_a_ship(self) -> None:
+        # The EU schema has no vessel subject type, so a designated hull arrives typed as an
+        # enterprise. Where the record describes a ship and the IMO checks out, saying so is
+        # what lets the designation join an AIS track.
+        result = EuSanctionsAdapter().parse(
+            snapshot("eu_fsd_sample.xml", list_id=ListId.EU_SANCTIONS)
+        )
+        ship = next(item for item in result.assertions if item.subject_key == "eu:900006")
+        assert ship.imo == 9164275
+        assert ship.subject_type is SubjectType.VESSEL
+        assert ship.measure is Measure.VESSEL_BLOCKING
+
+    def test_a_vessel_the_publisher_typed_keeps_its_imo_as_published(self) -> None:
+        # A typed vessel record is a statement, not an inference: its IMO is kept whatever the
+        # check digit says, because dropping it would lose the entry's only join key over a typo.
+        result = EuSanctionsAdapter().parse(
+            snapshot("eu_fsd_sample.xml", list_id=ListId.EU_SANCTIONS)
+        )
+        vessel = next(item for item in result.assertions if item.subject_key == "eu:900001")
+        assert vessel.imo == 9164263
+        assert vessel.mmsi == 373100100
 
     def test_a_split_person_name_is_joined(self) -> None:
         result = EuSanctionsAdapter().parse(

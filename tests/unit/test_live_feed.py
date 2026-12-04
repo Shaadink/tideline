@@ -63,10 +63,11 @@ class RecordingEngine(DetectionEngine):
         *,
         outages: Sequence[Any] = (),
         until_ms: int | None = None,
+        sweeps: Sequence[Any] = (),
     ) -> DetectionResult:
         """Record the outages, then detect exactly as the engine would."""
         self.seen.append(tuple(outages))
-        return super().evaluate(evidence, outages=outages, until_ms=until_ms)
+        return super().evaluate(evidence, outages=outages, until_ms=until_ms, sweeps=sweeps)
 
 
 FIXTURES = REPO_ROOT / "tests" / "fixtures" / "live"

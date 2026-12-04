@@ -34,6 +34,7 @@ from tideline.reference.sanctions.base import (
     SubjectEntry,
     clean_text,
     guard_xml,
+    hull_imo,
     parse_date_ms,
     parse_imo,
     parse_mmsi,
@@ -60,6 +61,24 @@ SUBJECT_TYPES: Final[Mapping[str, SubjectType]] = {
 IMO_CODES: Final[tuple[str, ...]] = ("imo", "imo_number", "imonumber")
 MMSI_CODES: Final[tuple[str, ...]] = ("mmsi",)
 CALL_SIGN_CODES: Final[tuple[str, ...]] = ("call_sign", "callsign", "radio_call_sign")
+
+#: Phrases that mark a record as describing a ship rather than a company.
+#:
+#: The EU publishes only persons and entities - its schema has no vessel subject type - and
+#: it labels an IMO *company* number ``identificationTypeCode="imo"``,
+#: "IMO (vessel identification)", on records that are plainly shipping companies. Of the 41
+#: such numbers in the December 2026 publication, 39 belonged to companies. The check digit
+#: weeds out most of them but not all - two company numbers passed it by coincidence, which
+#: is exactly the one-in-ten you would expect - so the number alone cannot decide. A record
+#: that describes a ship says so, in the words the vessel annexes use (D-117).
+SHIP_DESCRIPTORS: Final[tuple[str, ...]] = (
+    "type of ship",
+    "vessel flag",
+    "flag of vessel",
+    "gross tonnage",
+    "deadweight",
+    "call sign",
+)
 
 
 def attribute(element: ElementTree.Element, *names: str) -> str | None:
@@ -110,7 +129,22 @@ class EuSanctionsAdapter(SanctionsAdapter):
 
         regulation = next(iter(descendants(element, "regulation")), None)
         subject_type = self._subject_type(element)
-        identifiers = self._identifiers(element)
+        # A record the publisher has typed as a vessel is a statement, and its IMO is taken as
+        # published. Where the EU gives no type - which is every real entry, since the schema
+        # has only persons and enterprises - the record's own description has to decide.
+        typed_vessel = subject_type is SubjectType.VESSEL
+        ship_like = typed_vessel or self._describes_a_ship(element)
+        identifiers = self._identifiers(element, ship_like=ship_like, typed_vessel=typed_vessel)
+        company_number = identifiers.pop("imo_company_number", None)
+        if company_number is not None:
+            # Kept, because the publisher said it and an investigator may want it; kept out of
+            # ``imo``, because that field is the hull join key and this is not a hull.
+            raw = {**raw, "imo_company_number": company_number}
+        if identifiers.get("imo") is not None and subject_type is not SubjectType.VESSEL:
+            # The EU has no vessel subject type, so a designated ship arrives typed as an
+            # enterprise. Where the record both describes a ship and carries a hull IMO, saying
+            # so is what lets the designation join an AIS track (D-117).
+            subject_type = SubjectType.VESSEL
         return SubjectEntry(
             subject_key=f"eu:{key}",
             subject_name=names[0],
@@ -170,20 +204,62 @@ class EuSanctionsAdapter(SanctionsAdapter):
                 return programme
         return attribute(element, "euReferenceNumber") or "UNSPECIFIED"
 
-    def _identifiers(self, element: ElementTree.Element) -> dict[str, Any]:
-        """Return maritime identifiers from the entry's identification elements."""
+    def _identifiers(
+        self,
+        element: ElementTree.Element,
+        *,
+        ship_like: bool = False,
+        typed_vessel: bool = False,
+    ) -> dict[str, Any]:
+        """Return maritime identifiers from the entry's identification elements.
+
+        Args:
+            element: the ``sanctionEntity``.
+            ship_like: whether the record describes a ship. An IMO number is read as a hull
+                only then; see :data:`SHIP_DESCRIPTORS`.
+            typed_vessel: whether the publisher itself typed the subject as a vessel, in which
+                case its IMO is kept as published, check digit or not.
+        """
         found: dict[str, Any] = {}
         for item in descendants(element, "identification"):
             code = attribute(item, "identificationTypeCode", "identificationTypeDescription") or ""
             lowered = code.casefold().replace(" ", "_")
             number = attribute(item, "number", "latinNumber", "identificationNumber")
             if any(token in lowered for token in IMO_CODES):
-                found.setdefault("imo", parse_imo(number))
+                # Believed as a hull only when the check digit passes *and* the record describes
+                # a ship: the EU's own label does not distinguish a hull from a company, and a
+                # wrong hull join files somebody else's sanction against an innocent vessel
+                # (D-117). The company number is kept in the raw entry rather than thrown away.
+                hull = (
+                    parse_imo(number) if typed_vessel else (hull_imo(number) if ship_like else None)
+                )
+                if hull is not None:
+                    found.setdefault("imo", hull)
+                elif number:
+                    found.setdefault("imo_company_number", clean_text(number))
             elif any(token in lowered for token in MMSI_CODES):
                 found.setdefault("mmsi", parse_mmsi(number))
             elif any(token in lowered for token in CALL_SIGN_CODES):
                 found.setdefault("call_sign", number)
         return {key: value for key, value in found.items() if value is not None}
+
+    def _describes_a_ship(self, element: ElementTree.Element) -> bool:
+        """True when the record's own words describe a vessel rather than a company.
+
+        Reads the remarks and the alias ``function`` text, which is where the vessel annexes put
+        "Type of ship: oil tanker" and where a shipping company says it is a registered owner.
+        """
+        haystack: list[str] = []
+        for item in descendants(element, "remark"):
+            if item.text:
+                haystack.append(item.text)
+        for item in descendants(element, "nameAlias"):
+            for name in ("function", "title"):
+                value = item.get(name)
+                if value:
+                    haystack.append(value)
+        text = " ".join(haystack).casefold()
+        return any(phrase in text for phrase in SHIP_DESCRIPTORS)
 
     def _country(self, element: ElementTree.Element, *names: str) -> str | None:
         """Return a two-letter country code from whichever element carries one."""

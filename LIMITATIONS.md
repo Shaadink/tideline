@@ -124,10 +124,18 @@ is a configuration change, not a rewrite.
   machine's Application Control policy (D-107), so the pipeline's topic writes go to an in-memory
   sink. Redpanda runs and its topics exist; the Kafka sink is exercised in CI and in Azure. A local
   run's receipt counts messages produced, not messages delivered to a broker.
-- **The EU sanctions list is configured but not fetched.** The EU FSF download refuses an
-  anonymous request: it needs `?token=<user id of a logged-in EU FSF portal user>`, and creating
-  that account is the owner's credential to create, not this build's (D-114). The adapter, its
-  parser and its tests are real and complete; set `TIDELINE_EU_SANCTIONS_TOKEN` and the list joins
-  the other four with no code change. Until then TIDELINE screens against OFAC SDN, OFAC
-  consolidated, the UK Sanctions List and the UN consolidated list - four of five - and an EU-only
-  designation would be missed. Anything that reports coverage says which lists were loaded.
+- **The EU sanctions list needs an account, and this deployment has one.** The EU FSF download
+  refuses an anonymous request: it needs `?token=<user id of a logged-in EU FSF portal user>`.
+  The owner created the account; the token lives in the git-ignored `.env` as
+  `TIDELINE_EU_SANCTIONS_TOKEN`, is sent with the request, and is never written into a snapshot's
+  recorded origin (D-114). All five lists are therefore live. Anyone else running TIDELINE needs
+  their own FSF account for the EU list; without one the other four still work and the fetch says
+  exactly what is missing.
+- **SAR vessel detections are not free; SAR coverage is.** Sentinel-1 *scene* metadata - footprint,
+  sensing time, platform, mode - comes from the open Copernicus catalogue with no account, so the
+  claim "a satellite looked here, then" is real mission data. Turning those scenes into ship
+  positions means downloading the imagery, which needs a Copernicus account and about a gigabyte a
+  scene, and running a detector over it: out of reach of this build's bandwidth and its machine.
+  Detections therefore come through a switchable adapter - a real export when an operator supplies
+  one, SYNTHETIC and labelled everywhere otherwise (D-116). A dark-SAR finding made from a
+  generated contact says so in its own context field. No scene is ever generated.

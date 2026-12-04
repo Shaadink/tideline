@@ -832,3 +832,54 @@ three chances for one of them to carry something personal. `common.net.USER_AGEN
 software and its purpose and nothing about the person running it; `request_headers()` is what
 outbound calls use. The sanctions fetcher now sends it too - every publisher here is somebody
 else's infrastructure, given away free, and the least a client owes them is to say what it is.
+
+**D-116 - dark-SAR is built scene-first, and the scene half is real.** A dark-SAR finding claims
+*absence*: a satellite saw a ship that was not reporting. A claim about absence is worth exactly
+as much as the proof that somebody looked, so the unit of evidence here is the scene, not the
+detection. The Copernicus Data Space Ecosystem catalogue serves Sentinel-1 product metadata -
+footprint polygon, sensing start and end, platform, mode - over OData **with no account and no
+credential**, so `CopernicusCatalogue` reads the real mission: every dark-SAR claim can name the
+acquisition that backs it. The detections are the half that is not free: turning a 1 GB GRD scene
+into ship positions needs the imagery (which does need an account) and a detector over it, which
+is neither affordable in bandwidth nor on this machine. So detections come through an adapter -
+`DetectionFile` for a real export an operator supplies, `synthetic_detections` for tests and the
+demo, labelled SYNTHETIC all the way to the UI. What never happens is a synthetic *scene*: a
+generated footprint would let a demo assert that a satellite looked where it never looked.
+
+Three disciplines keep the matcher honest, and each is a test: a contact outside its own scene's
+footprint is excluded rather than raised; a contact during an AIS outage is excluded, because
+absence of AIS proves nothing when the feed was down (the dark-gap reasoning, D-089); and hulls
+are matched at the scene's *instant*, interpolated along the track, because ten minutes at twelve
+knots is 3.7 km and a matcher comparing against last-known positions invents dark vessels out of
+ordinary reporting intervals. A contact is published under `sar:<detection id>`, never an
+invented MMSI: a radar image carries no identity, which is the whole reason an unmatched one is
+interesting. Every detection is matched, raised or excluded with a reason, and the receipt
+refuses to add up any other way.
+
+With this, `test_every_code_reaches_gold.py` covers **all eleven codes** with nothing named as
+"not yet".
+
+**D-117 - the EU calls a company number a vessel identification, so the check digit and the
+record's own words have to decide.** The EU FSF schema has only persons and enterprises - no
+vessel subject type - and it labels IMO **company and registered-owner** numbers
+`identificationTypeCode="imo"`, `"IMO (vessel identification)"`, on records that are plainly
+shipping companies. 39 of the 41 such numbers in the December 2026 publication were companies.
+The hull check digit weeds out most of them, but **two company numbers passed it by coincidence**,
+which is exactly the one-in-ten you would expect - so the number alone cannot decide either.
+A number is therefore read as a hull only when the check digit passes *and* the record describes
+a ship in the words the vessel annexes use ("Type of ship:", tonnage, call sign); the result is
+the two real ships, Unica and New Konk, and nothing else. The company numbers are kept in
+`raw_entry` as `imo_company_number`, because the publisher said them and an investigator may
+want them - they are simply not the hull join key. A record the publisher *has* typed as a vessel
+is a statement rather than an inference, and keeps its IMO as published, bad check digit and all
+(`base.parse_imo`). The shared rule lives in `base.hull_imo` and the UN adapter uses it too.
+
+**D-118 - the test suite now reads no dotenv, because a real credential proved it was reading
+one.** `conftest` stripped every `TIDELINE_*` variable, which looked hermetic and was not:
+`Settings` also reads the repository's `.env`, so any value a developer configured leaked into
+the suite. It showed the moment the EU token landed in `.env` - a test asserting "no token is
+configured, so the fetch must refuse before it connects" started failing, and the mock transport
+it would have used was never meant to see a real credential. `get_settings` now resolves the
+dotenv at call time from `TIDELINE_ENV_FILE`, and the suite points it at a file that does not
+exist. The integration tests that must use the real credential ask for it explicitly, by name,
+in one function with a comment saying why.

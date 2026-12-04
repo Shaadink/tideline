@@ -8,13 +8,18 @@ these settings is the single source of truth for architecture rule 1.
 from __future__ import annotations
 
 import functools
+import os
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import Field, SecretStr, computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from tideline.common.errors import ConfigError
+
+#: The dotenv read when nothing says otherwise. ``TIDELINE_ENV_FILE`` overrides it, which is
+#: how the test suite keeps off a developer's real configuration (D-118).
+DEFAULT_ENV_FILE: Final[str] = ".env"
 
 Environment = Literal["local", "test", "staging", "azure", "databricks"]
 
@@ -79,9 +84,14 @@ class LanePolicy(BaseSettings):
 class Settings(BaseSettings):
     """All TIDELINE configuration. Instantiate through :func:`get_settings`."""
 
+    # ``TIDELINE_ENV_FILE`` names the dotenv to read, defaulting to the repository's own. The
+    # test suite points it at a file that does not exist, because a suite that reads whatever
+    # ``.env`` a developer happens to have is a suite whose result depends on that machine. It
+    # took a real credential landing in ``.env`` for that to show: a test asserting "no token is
+    # configured" started failing, which is the mild version of what this prevents (D-118).
     model_config = SettingsConfigDict(
         env_prefix="TIDELINE_",
-        env_file=".env",
+        env_file=DEFAULT_ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
@@ -281,7 +291,9 @@ def get_settings() -> Settings:
 
     Tests clear the cache through :func:`reset_settings` after changing the environment.
     """
-    settings = Settings()
+    # The dotenv is resolved here rather than in ``model_config``, which is evaluated once at
+    # import and so cannot see an environment a test sets up afterwards (D-118).
+    settings = Settings(_env_file=os.environ.get("TIDELINE_ENV_FILE", DEFAULT_ENV_FILE))
     settings.lanes.validate_consistency()
     return settings
 

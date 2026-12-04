@@ -38,9 +38,13 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       `tests/unit/test_detect_publish.py`, `tests/property/test_detect_props.py`,
       `tests/unit/test_every_code_reaches_gold.py` - every code but DARK_SAR reaching
       `gold.vessel_alerts` from raw deliveries through the real pipeline
-- [ ] **M3-SAR** Dark-SAR match [P2] Day 2 — match free Sentinel-1 radar detections against AIS;
-      unmatched detections become "dark vessel present" signals.
-      Tests: `tests/unit/test_sar_match.py`
+- [x] **M3-SAR** Dark-SAR match [P2] Day 2 — match free Sentinel-1 radar detections against AIS;
+      unmatched detections become "dark vessel present" signals. Contacts are matched at the
+      scene's instant, not against last-known positions; a contact outside the footprint or
+      inside an AIS outage is excluded with a reason, never raised; a dark contact is published
+      under `sar:<detection id>` and invents no identity (D-116).
+      Tests: `tests/unit/test_sar_match.py`,
+      `tests/unit/test_every_code_reaches_gold.py` — now all eleven codes, DARK_SAR included
 - [x] **M4** Bitemporal Sanctions Ledger [P0] Day 1 — valid x system time assertions, restatement
       MERGE, queries a–d, continuity proof on both axes.
       Tests: `tests/unit/test_bitemporal.py`, `tests/unit/test_restatement.py`,
@@ -102,9 +106,10 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       `tests/unit/test_cli.py::TestIngestLive`, `tests/unit/test_cli.py::TestReplay`,
       `tests/integration/test_live_digitraffic.py`
 - [x] **D3** Sanctions lists [P0] Day 1 — OFAC SDN + consolidated, UK, EU, UN; hashed snapshots.
-      Four of the five lists are fetched live from their publishers and parsed; the EU's download
-      needs a token from an account on the EU FSF portal, which is the owner's credential, so that
-      one list is configured and idle (D-114, LIMITATIONS).
+      All five lists are fetched live from their publishers and parsed. The EU's download needs
+      the user id of an EU FSF portal account as its token; the owner supplied one, it lives in
+      the git-ignored `.env`, and it is sent with the request and never written into a snapshot's
+      recorded origin (D-114).
       Tests: `tests/unit/test_sanctions_adapters.py`, `tests/unit/test_sanctions_snapshot.py`,
       `tests/integration/test_live_sanctions_lists.py`
 - [x] **D4** Ports, zones, H3 [P0] Day 1 — UN/LOCODE, World Port Index, EEZ/zones pre-tessellated
@@ -114,8 +119,15 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       Parser and risk profile are real; the bundled sample is SYNTHETIC and labelled, because the
       MoU publishes HTML rather than a feed (see LIMITATIONS).
       Tests: `tests/unit/test_psc.py`
-- [ ] **D6** SAR imagery [P2] Day 2 — Copernicus Sentinel-1 scenes for the matcher.
-      Tests: `tests/unit/test_sar_match.py::test_scene_loader`
+- [x] **D6** SAR imagery [P2] Day 2 — Copernicus Sentinel-1 scenes for the matcher. Scene
+      metadata (footprint, sensing time, platform, mode) is read from the open Copernicus
+      catalogue with no account and no credential, so the coverage half of every dark-SAR claim
+      is real mission data. Vessel *detections* need the imagery itself, which needs an account
+      and a gigabyte a scene: they come through an adapter — a real export when an operator
+      supplies one, SYNTHETIC and labelled otherwise (D-116, LIMITATIONS).
+      Tests: `tests/unit/test_sar_match.py::TestTheSceneIsTheEvidence`,
+      `tests/unit/test_sar_match.py::TestReadingTheCopernicusCatalogue`,
+      `tests/integration/test_live_copernicus.py`
 - [x] **D7** Weather & sea state [P2] Day 1 — NOAA GFS/WaveWatch context to cut false positives.
       Open-Meteo re-serves the model output; it can only excuse a finding, never create one, and
       an unknown or stale verdict suppresses nothing (D-081, D-082).

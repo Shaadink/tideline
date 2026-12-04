@@ -28,7 +28,9 @@ import pytest
 from tests.factories import T0_MS, ais_payload, delivery, extractors
 from tideline.common.timeutil import MS_PER_HOUR, MS_PER_MINUTE, ManualClock, from_epoch_ms
 from tideline.detect.base import DetectionCode
+from tideline.detect.sar_match import SarSweep
 from tideline.ingest.envelope import RawDelivery
+from tideline.reference.sar import scene_from_corners, synthetic_detections
 from tideline.streaming.pipeline import LivePipeline
 
 pytestmark = pytest.mark.unit
@@ -82,12 +84,23 @@ def drift(base: tuple[float, float], *, metres_north: float = 0.0) -> tuple[floa
     return (base[0] + metres_north / 111_320.0, base[1])
 
 
-def run(root: Path, batches: Sequence[Sequence[RawDelivery]]) -> LivePipeline:
-    """Run these batches through one real pipeline and return it."""
+def run(
+    root: Path,
+    batches: Sequence[Sequence[RawDelivery]],
+    *,
+    sweeps: Sequence[SarSweep] = (),
+) -> LivePipeline:
+    """Run these batches through one real pipeline and return it.
+
+    A radar sweep is offered with the last batch, which is when the pipeline holds the fullest
+    AIS picture - the same order a worker would see, where a scene is matched against whatever
+    was known by the time it was processed.
+    """
     clock = ManualClock(from_epoch_ms(T0_MS + 48 * MS_PER_HOUR))
     pipeline = LivePipeline(root=root, extractors=extractors(), clock=clock, keep_outcomes=True)
-    for batch in batches:
-        pipeline.offer(batch)
+    last = len(batches) - 1
+    for index, batch in enumerate(batches):
+        pipeline.offer(batch, sweeps=sweeps if index == last else ())
     pipeline.finish()
     return pipeline
 
@@ -290,6 +303,42 @@ def dark_gap_track() -> list[list[RawDelivery]]:
     return [warm_up, after]
 
 
+def dark_sar_track() -> list[list[RawDelivery]]:
+    """One hull reporting honestly in mid-Atlantic, so the radar sweep has an AIS picture.
+
+    The contact the sweep carries is forty kilometres away from it. Nothing reported there, so
+    the hull the satellite saw was present and not reporting.
+    """
+    mmsi = 219000222
+    return [
+        [
+            ping(
+                mmsi=mmsi,
+                offset_ms=step * 10 * MS_PER_MINUTE,
+                at=drift(OPEN_SEA, metres_north=step * 1_000),
+                sog=12.0,
+            )
+            for step in range(4)
+        ]
+    ]
+
+
+def dark_sar_sweep() -> tuple[SarSweep, ...]:
+    """A Sentinel-1 scene over the same water, with one contact nothing accounts for."""
+    sensed_ms = T0_MS + 30 * MS_PER_MINUTE
+    scene = scene_from_corners(
+        "S1A_IW_GRDH_SYNTHETIC_OPEN_SEA",
+        sensed_from_ms=sensed_ms,
+        sensed_to_ms=sensed_ms + 25_000,
+        corners=[(34.0, -41.0), (34.0, -39.0), (36.0, -39.0), (36.0, -41.0)],
+        origin="SYNTHETIC: a footprint for the gate test, not an acquisition",
+    )
+    # 40 km east of the hull's track: far outside the 1 km matching radius, and far enough that
+    # no reporting interval or positional error explains it.
+    contact = (OPEN_SEA[0], OPEN_SEA[1] + 0.44)
+    return (SarSweep(scene=scene, detections=synthetic_detections(scene, [contact])),)
+
+
 BEHAVIOURS: dict[DetectionCode, Any] = {
     DetectionCode.PORT_CALL: port_call_track,
     DetectionCode.ZONE_ENTRY: zone_entry_track,
@@ -301,7 +350,17 @@ BEHAVIOURS: dict[DetectionCode, Any] = {
     DetectionCode.IDENTITY_CLONE: clone_track,
     DetectionCode.STS_MEETING: sts_track,
     DetectionCode.DARK_GAP: dark_gap_track,
+    DetectionCode.DARK_SAR: dark_sar_track,
 }
+
+#: Behaviours whose evidence is not AIS. A sweep is offered alongside the deliveries.
+SWEEPS: dict[DetectionCode, Any] = {DetectionCode.DARK_SAR: dark_sar_sweep}
+
+
+def sweeps_for(code: DetectionCode) -> tuple[SarSweep, ...]:
+    """The radar sweeps this behaviour needs, if any."""
+    build = SWEEPS.get(code)
+    return () if build is None else build()
 
 
 class TestEachBehaviourReachesGold:
@@ -311,7 +370,7 @@ class TestEachBehaviourReachesGold:
     def test_the_behaviour_produces_its_code_in_gold(
         self, code: DetectionCode, tmp_path: Path
     ) -> None:
-        pipeline = run(tmp_path, BEHAVIOURS[code]())
+        pipeline = run(tmp_path, BEHAVIOURS[code](), sweeps=sweeps_for(code))
         assert str(code) in codes_in_gold(pipeline), (
             f"{code} never reached gold.vessel_alerts; "
             f"codes present: {sorted(codes_in_gold(pipeline))}"
@@ -321,7 +380,7 @@ class TestEachBehaviourReachesGold:
     def test_the_run_accounts_for_every_delivery_and_finding(
         self, code: DetectionCode, tmp_path: Path
     ) -> None:
-        pipeline = run(tmp_path, BEHAVIOURS[code]())
+        pipeline = run(tmp_path, BEHAVIOURS[code](), sweeps=sweeps_for(code))
         receipt = pipeline.receipt
         assert sum(receipt.dispositions.values()) == receipt.offered
         assert receipt.unaccounted == 0
@@ -330,7 +389,7 @@ class TestEachBehaviourReachesGold:
     def test_every_alert_row_carries_what_an_investigator_needs(
         self, code: DetectionCode, tmp_path: Path
     ) -> None:
-        pipeline = run(tmp_path, BEHAVIOURS[code]())
+        pipeline = run(tmp_path, BEHAVIOURS[code](), sweeps=sweeps_for(code))
         rows = pipeline.alert_rows()
         assert rows
         for row in rows:
@@ -347,11 +406,11 @@ class TestEachBehaviourReachesGold:
 class TestEveryCodeIsCovered:
     """The list above has to stay honest as codes are added."""
 
-    def test_every_code_is_either_exercised_here_or_named_as_not_yet_possible(self) -> None:
-        # DARK_SAR needs Sentinel-1 scenes, which is feature D6 on Day 2. It is named rather than
-        # quietly missing, so this test fails the day a code is added with no behaviour behind it.
-        not_yet = {DetectionCode.DARK_SAR}
-        assert set(DetectionCode) == set(BEHAVIOURS) | not_yet
+    def test_every_code_is_exercised_here(self) -> None:
+        # Every one of them, with nothing named as "not yet": DARK_SAR joined the rest when the
+        # Sentinel-1 scene source landed (D-116). This fails the day a code is added with no
+        # behaviour behind it, which is the point of it.
+        assert set(DetectionCode) == set(BEHAVIOURS)
 
     def test_the_whole_set_reaches_gold_in_one_run(self, tmp_path: Path) -> None:
         """Every behaviour at once, through one pipeline, as a live worker would see them."""
@@ -363,6 +422,7 @@ class TestEveryCodeIsCovered:
                 batches[index].extend(batch)
         # Each batch is offered in event-time order, as a feed would deliver it.
         ordered = [sorted(batch, key=lambda item: item.received_ts_ms) for batch in batches]
-        pipeline = run(tmp_path, ordered)
+        every_sweep = tuple(sweep for build in SWEEPS.values() for sweep in build())
+        pipeline = run(tmp_path, ordered, sweeps=every_sweep)
         missing = {str(code) for code in BEHAVIOURS} - codes_in_gold(pipeline)
         assert missing == set(), f"missing from gold.vessel_alerts: {sorted(missing)}"
