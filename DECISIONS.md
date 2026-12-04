@@ -1060,3 +1060,101 @@ decide a case.
 **D-146 - an empty screener is visible rather than absent.** A deployment that has loaded no
 designations answers CLEAR to everything, which is a dangerous thing to do quietly, so `/readyz`
 reports how many designations are loaded and which lists they came from.
+
+**D-147 - the signature is detached, Ed25519, over the manifest digest.** The manifest already
+covers every file's sha256, so signing the manifest signs the pack. Detached because a signature
+inserted into the bytes it covers is the usual way a "signed" document turns out not to verify.
+Ed25519 is deterministic, which is what makes two builds of the same evidence byte-identical
+rather than merely equivalent.
+
+**D-148 - nothing inside a pack states the manifest digest.** The report and the instructions are
+both covered by the manifest, so a digest printed in either could only be the digest of a
+different manifest - the circularity that makes signed artefacts fail to verify. The report prints
+the pack id and the key id; the instructions tell a reader to take the digest from
+`signature.json` and recompute it, which is the check itself.
+
+**D-149 - a pack is byte-reproducible or the word is meaningless.** Fixed zip entry timestamps
+(1980-01-01), sorted entry names, canonical JSON everywhere, and ReportLab's `rl_config.invariant`
+around the render - without it every PDF carries a creation date and a random document id. The
+setting is applied around the render and restored, so nothing else in the process inherits it.
+
+**D-150 - a key is never minted behind anybody's back in a production-like environment.** Locally
+the key is created on first use and the creation is logged with its id; in staging, Azure or
+Databricks a missing key is a `ConfigError`. A pack signed by a key that appeared at runtime and
+was recorded nowhere proves nothing, and the first anybody would know is a verifier reporting an
+unknown key id.
+
+**D-151 - verification reports three failures separately.** Contents altered, file list altered,
+signature not ours. They mean different things and lead to different conversations, and a single
+"invalid" would send a recipient looking for the wrong problem. A genuine signature over different
+files is reported as exactly that.
+
+**D-152 - the public key is published at `GET /v1/evidence/key`.** Verification alone cannot catch
+the one attack that matters: a forged pack verifies perfectly under the forger's own key. What
+tells them apart is the key id, so the verify endpoint also reports `key_is_ours`, and a recipient
+who pins the published key can tell.
+
+**D-153 - a detection is licence-filtered by the feed behind it, not row by row.** A `Finding` is
+computed from many positions, often from more than one receiver, and carries no single `source` of
+its own, so `EvidenceContent.derived_from` names the feeds and a feed that forbids an export class
+withholds every detection derived from it, in full, with the feed named in the caveats. Designations
+do carry a source and are filtered row by row through `filter_for_export`. Either way the counts of
+what was withheld are *in the pack*: an export that silently drops rows is as dishonest as one that
+leaks them (architecture rule 10).
+
+**D-154 - a pack emptied by its licences is refused, not signed.** Otherwise it would be
+indistinguishable from a pack about a hull with a clean record.
+
+**D-155 - a score alone is not evidence.** The composite produces a score for any hull, including
+one nobody has ever observed, because an unobserved count reads as a known zero. A pack therefore
+needs a finding, a designation, a screening answer or a case; the score is a summary of evidence
+and travels with it rather than standing in for it.
+
+**D-156 - releasing a pack needs a compliance capability; building one does not.** An analyst may
+build an INTERNAL pack for their own investigation. REGULATOR and CUSTOMER packs need COMPLIANCE or
+APPROVER, because handing evidence outside the tenant's own investigators is a compliance act. The
+audience is an explicit field rather than inferred from the caller's role, since it changes what
+ends up in the file.
+
+**D-157 - a CUSTOMER pack withholds internal notes and actor ids, and counts what it withheld.**
+A note written by one bank's analyst is not something to put in a file that will be forwarded, and
+a withheld count is how the recipient knows something was.
+
+**D-158 - building a pack from a case is an audited read.** It goes through `CaseService.view`, so
+"who exported this case, and when" lands in the very trail the pack contains. Packing another
+tenant's case is refused by the same guard, with the same 404, as reading one.
+
+**D-159 - a broken audit chain is declared in the pack, not hidden.** If the chain does not verify
+when the pack is built, the pack says so in its caveats and the case history is labelled unproven.
+A pack that quietly omitted that would be the worst artefact this product could produce.
+
+**D-160 - content-addressed pack ids replace "same question" ids.** `pack_id_for` hashes the
+evidence document and title with canonical_json + sha256, so a different audience or time produces
+a different id. The old "same question" id silently overwrote a REGULATOR pack with a CUSTOMER
+one. The store now refuses a put when a different manifest digest is already held under the id.
+
+**D-161 - customer packs redact actor names and internal detail.** A customer-audience case pack
+withholds actor ids (opened_by, proposer, approver, audit actor_id), audit detail, note bodies
+and attachment URLs. The releaser is also withheld. An allow-list (`CUSTOMER_CASE_FIELDS`)
+controls what appears. Counts of withheld items are shown instead (`notes_withheld`,
+`attachments_withheld`).
+
+**D-162 - voyage evidence is a stated time window, not a reconstructed itinerary.** A voyage pack
+carries findings that overlap the window and designations in force during it. The hull is screened
+at the window's end. No composite score is printed: a score is computed over its own lookback at
+one instant and would mislead under a voyage heading. A caveat states that ports, legs and cargo
+have not been reconstructed.
+
+**D-163 - designations filtered to in-force at the stated time.** Vessel packs were including ended
+designations. Now only those where `is_in_force_at(as_of_ms)` and
+`system_from_ms <= known < system_to_ms` appear. Voyage packs check `valid_from <= window_end`
+and `valid_to > window_start`.
+
+**D-164 - hermetic signing-key path in tests.** Tests set
+`TIDELINE_EVIDENCE_SIGNING_KEY_PATH` to `tmp_path` so private keys are never written into the repo
+tree. The old code wrote into `./data/keys/` which was only protected by `.gitignore`.
+
+**D-165 - pytest exit code and summary must be visible.** The project's `addopts` includes `-q`.
+Adding another `-q` on the command line gives `-qq`, which hides the pass/fail summary. Piping to
+`tail` or `grep` hides the exit code. Use `set -o pipefail` and
+`-o addopts="--strict-markers --strict-config"` (replacing, not appending) to get a real result.

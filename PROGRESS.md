@@ -740,3 +740,53 @@ Two live bugs the gates found rather than the author:
 | `make test` | green, whole suite passing (3 skipped: docker-only marks) |
 
 **Next:** module 16 - M9 Evidence & Reporting.
+
+
+## Module 16 - M9 Evidence & Reporting (Day 2)
+
+The artefact the product is ultimately judged on: a signed, reproducible zip a customer can hand
+to somebody who has no reason to trust them. `src/tideline/evidence/`
+(`manifest`, `sign`, `report`, `pack`, `assemble`, `store`), plus
+`src/tideline/api/routers/evidence.py` and its schemas.
+
+A pack contains the same evidence twice - `evidence.json` for machines, `report.pdf` for people,
+generated from one set of values in one pass so they cannot disagree - a manifest listing every
+file with its sha256, a detached Ed25519 signature over that manifest's digest, and
+`HOW_TO_VERIFY.md`: the commands and the Python to check all of it with no network and nothing
+from us.
+
+What this module is really about:
+
+- **Reproducible means byte-identical.** Fixed zip timestamps, sorted entries, canonical JSON,
+  ReportLab's invariant mode (otherwise every PDF carries a creation date and a random document
+  id), and Ed25519's deterministic signatures. Two builds of the same evidence are the same bytes,
+  and the tests assert it at four levels (D-149).
+- **No circular digests.** Nothing inside a pack quotes the manifest digest, because the report and
+  the instructions are covered by that manifest. A verifier recomputes it - which is the check
+  (D-148).
+- **Three failures, reported apart.** Contents altered, file list altered, signature not ours. A
+  genuine signature over different files says exactly that (D-151).
+- **The attack verification cannot catch.** A forged pack verifies perfectly under the forger's own
+  key, so the public key is published and the verify endpoint reports `key_is_ours` (D-152).
+- **Licences are enforced where a leak would be permanent.** Designations row by row; detections by
+  the feed behind them, since a detection is computed from many positions and has no single source.
+  What was withheld is counted *in the pack*, by source, and named in the caveats. A pack emptied by
+  its licences is refused rather than signed (D-153, D-154).
+- **Releasing is a compliance act.** An analyst builds INTERNAL packs; REGULATOR and CUSTOMER packs
+  need COMPLIANCE or APPROVER. A CUSTOMER pack withholds internal notes and actor ids - and counts
+  what it withheld (D-156, D-157).
+- **A score alone is not evidence.** The composite scores any hull, including one nobody has
+  observed, so a pack needs a finding, a designation, a screening answer or a case (D-155).
+- **A broken audit chain is declared in the pack**, not quietly omitted (D-159).
+- **No key is minted behind anybody's back** in a production-like environment (D-150).
+
+| gate | state |
+|----|----|
+| `make lint`, `make type` | green (mypy strict, 141 files) |
+| `tests/unit/test_evidence_pack.py` | 67 passed (content-addressed ids, store collision, customer redaction, voyage packs) |
+| `tests/unit/test_evidence_sign.py` | 27 passed |
+| `tests/api/test_evidence_api.py` | 35 passed (one-pack-never-served-as-another, voyage packs) |
+| `tests/api/test_schemathesis.py` | 44 passed, now covering the evidence endpoints |
+| `make test` | green: 2637 passed, 3 skipped, 0 failed (EXIT 0, 9 min) |
+
+**Next:** module 17 - M10 Control Tower.

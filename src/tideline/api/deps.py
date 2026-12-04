@@ -24,6 +24,8 @@ from tideline.api.ratelimit import TokenBucketLimiter, Verdict
 from tideline.api.webhooks_dispatcher import Dispatcher
 from tideline.common.config import Settings, get_settings
 from tideline.common.timeutil import Clock, SystemClock
+from tideline.evidence.sign import EvidenceSigner, signer_from_settings
+from tideline.evidence.store import InMemoryPackStore, PackStore
 from tideline.screening.monitor import Monitor
 from tideline.screening.screen import Screener
 from tideline.screening.store import ScreeningStore, sqlite_engine
@@ -44,6 +46,8 @@ class WorkbenchContext:
     store: ScreeningStore
     dispatcher: Dispatcher
     limiter: TokenBucketLimiter
+    signer: EvidenceSigner
+    packs: PackStore
 
     @property
     def monitor(self) -> Monitor:
@@ -77,6 +81,10 @@ class WorkbenchContext:
                 "store": type(self.store).__name__,
                 "rate_limit": self.limiter.to_row(),
             },
+            "evidence": {
+                "key_id": self.signer.key_id,
+                "packs": getattr(self.packs, "to_row", dict)(),
+            },
         }
 
 
@@ -91,6 +99,8 @@ def build_context(
     store: ScreeningStore | None = None,
     dispatcher: Dispatcher | None = None,
     limiter: TokenBucketLimiter | None = None,
+    signer: EvidenceSigner | None = None,
+    packs: PackStore | None = None,
 ) -> WorkbenchContext:
     """Build a context, defaulting anything the caller did not supply.
 
@@ -110,6 +120,12 @@ def build_context(
         store=ScreeningStore(sqlite_engine()) if store is None else store,
         dispatcher=Dispatcher(clock=active_clock) if dispatcher is None else dispatcher,
         limiter=TokenBucketLimiter(clock=active_clock) if limiter is None else limiter,
+        signer=(
+            signer_from_settings(get_settings() if settings is None else settings)
+            if signer is None
+            else signer
+        ),
+        packs=InMemoryPackStore() if packs is None else packs,
     )
 
 
@@ -252,3 +268,19 @@ def spend(
     verdict = context.limiter.require(principal.actor.tenant_id or principal.actor_id, cost=cost)
     response.headers.update(verdict.headers())
     return verdict
+
+
+def get_signer(context: ContextDep) -> EvidenceSigner:
+    """Return the key evidence packs are signed with."""
+    return context.signer
+
+
+SignerDep = Annotated[EvidenceSigner, Depends(get_signer)]
+
+
+def get_packs(context: ContextDep) -> PackStore:
+    """Return the pack store."""
+    return context.packs
+
+
+PackStoreDep = Annotated[PackStore, Depends(get_packs)]

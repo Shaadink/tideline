@@ -129,6 +129,32 @@ is a configuration change, not a rewrite.
   (`from_alert_row`), but no endpoint streams detections to a SIEM yet; that arrives with the
   control tower's feed in M10.
 
+## 4d. Evidence pack limitations
+
+- **The signing key is protected by the filesystem and nothing else.** It is written unencrypted
+  in PKCS8 PEM with owner-only permissions where the OS honours them (Windows ignores POSIX
+  modes). A passphrase in an environment variable beside it would not be a real improvement; the
+  real answer is Key Vault with a non-exportable key, which arrives with M11. Until then, anyone
+  who can read the key file can sign packs as TIDELINE.
+- **There is no key rotation, revocation or transparency log.** One key signs everything, its id
+  is published, and a compromised key would have to be replaced by hand - and every pack signed
+  by it would still verify. An external anchor (a digest published somewhere TIDELINE does not
+  control) is not built.
+- **Built packs are held in process memory.** `InMemoryPackStore` loses everything on restart and
+  is not shared between replicas, which `/readyz` reports as `durable: false`. The
+  object-storage backend behind the same protocol is part of the cloud deployment.
+- **The PDF has no third-party accessibility audit.** It is tagged only as ReportLab emits it, so
+  a screen reader will read the text in order but will not announce table structure. The JSON half
+  of the pack carries the same content for anything that needs structure.
+- **Voyage packs carry findings and designations that overlap a stated time window.** The assembler
+  filters findings by window overlap and designations in force during the window. The hull is
+  screened at the window's end. No composite score is carried. Ports, legs and cargo are not
+  reconstructed; a caveat inside the pack says so.
+- **A pack states what this deployment held.** It is not a statement about lists TIDELINE does not
+  hold, about spellings its matcher did not catch, or about anything behind the five paid
+  capabilities in section 1. Every pack says so in its own caveats rather than relying on this
+  file being read.
+
 ## 5. Operational limitations
 
 - One engineer, twelve days. There is no 24/7 on-call rota: alerts route to a phone via ntfy and a

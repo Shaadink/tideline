@@ -67,6 +67,7 @@ def _hermetic_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[N
     monkeypatch.setenv("TIDELINE_SEED", str(SEED))
     monkeypatch.setenv("TIDELINE_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("TIDELINE_DUCKDB_PATH", str(tmp_path / "data" / "oracle" / "test.duckdb"))
+    monkeypatch.setenv("TIDELINE_EVIDENCE_SIGNING_KEY_PATH", str(tmp_path / "keys" / "ed.pem"))
     monkeypatch.setenv("TIDELINE_LOG_JSON", "false")
     monkeypatch.setenv("TIDELINE_LOG_LEVEL", "WARNING")
     monkeypatch.setenv("TIDELINE_OTEL_ENABLED", "false")

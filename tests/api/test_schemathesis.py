@@ -32,6 +32,8 @@ from tideline.api.ratelimit import Allowance, TokenBucketLimiter
 from tideline.api.webhooks_dispatcher import Dispatcher
 from tideline.common.config import get_settings
 from tideline.common.timeutil import ManualClock, from_epoch_ms
+from tideline.evidence.sign import EvidenceSigner, generate_key
+from tideline.evidence.store import InMemoryPackStore
 from tideline.screening.screen import Screener
 from tideline.screening.store import ScreeningStore, sqlite_engine
 
@@ -77,6 +79,8 @@ def build_app() -> FastAPI:
             limiter=TokenBucketLimiter(
                 default=Allowance(per_minute=10_000_000, burst=1_000_000), clock=clock
             ),
+            signer=EvidenceSigner(generate_key()),
+            packs=InMemoryPackStore(),
         )
     )
 
@@ -95,6 +99,8 @@ def test_the_document_describes_every_endpoint() -> None:
         "/v1/portfolios",
         "/v1/portfolios/{portfolio_id}/rescreen",
         "/v1/webhooks/subscriptions",
+        "/v1/evidence/packs",
+        "/v1/evidence/verify",
         "/v1/cases",
     ):
         assert expected in paths, expected

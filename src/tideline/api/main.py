@@ -32,6 +32,7 @@ from tideline.api.auth import ActorResolver, AuthError, static_resolver_from_env
 from tideline.api.deps import WorkbenchContext, build_context
 from tideline.api.ratelimit import RateLimited, TokenBucketLimiter
 from tideline.api.routers import cases as cases_router
+from tideline.api.routers import evidence as evidence_router
 from tideline.api.routers import portfolios as portfolios_router
 from tideline.api.routers import screen as screen_router
 from tideline.api.routers import webhooks as webhooks_router
@@ -40,6 +41,11 @@ from tideline.api.webhooks_dispatcher import Dispatcher, WebhookError
 from tideline.common.config import Settings, get_settings
 from tideline.common.errors import ConfigError, TidelineError
 from tideline.common.timeutil import TimeError
+from tideline.evidence.manifest import ManifestError
+from tideline.evidence.pack import PackError
+from tideline.evidence.report import ReportError
+from tideline.evidence.sign import SigningError
+from tideline.evidence.store import PackNotFound
 from tideline.screening.models import ScreeningError
 from tideline.screening.screen import Screener
 from tideline.screening.store import ScreeningStore
@@ -64,6 +70,7 @@ STATUS_FOR: Final[dict[type[Exception], int]] = {
     CaseNotFound: status.HTTP_404_NOT_FOUND,
     portfolios_router.PortfolioNotFound: status.HTTP_404_NOT_FOUND,
     webhooks_router.SubscriptionNotFound: status.HTTP_404_NOT_FOUND,
+    PackNotFound: status.HTTP_404_NOT_FOUND,
     InvalidTransition: status.HTTP_409_CONFLICT,
     FourEyesError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     RateLimited: status.HTTP_429_TOO_MANY_REQUESTS,
@@ -73,6 +80,10 @@ STATUS_FOR: Final[dict[type[Exception], int]] = {
     ScreeningError: status.HTTP_400_BAD_REQUEST,
     WebhookError: status.HTTP_400_BAD_REQUEST,
     SiemError: status.HTTP_400_BAD_REQUEST,
+    PackError: status.HTTP_400_BAD_REQUEST,
+    ManifestError: status.HTTP_400_BAD_REQUEST,
+    SigningError: status.HTTP_400_BAD_REQUEST,
+    ReportError: status.HTTP_400_BAD_REQUEST,
     ConfigError: status.HTTP_500_INTERNAL_SERVER_ERROR,
 }
 
@@ -162,6 +173,7 @@ def create_app(
     app.include_router(screen_router.router)
     app.include_router(portfolios_router.router)
     app.include_router(webhooks_router.router)
+    app.include_router(evidence_router.router)
 
     @app.middleware("http")
     async def attach_request_id(

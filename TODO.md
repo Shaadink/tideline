@@ -75,10 +75,10 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       Tests: `tests/api/test_screen.py` (29), `tests/api/test_portfolios.py` (29),
       `tests/unit/test_webhooks.py` (30), `tests/unit/test_siem_export.py` (32),
       `tests/api/test_schemathesis.py` (38, generated from the published OpenAPI document)
-- [ ] **M9** Evidence & Reporting [P0] Day 2 — signed reproducible evidence packs
+- [x] **M9** Evidence & Reporting [P0] Day 2 — signed reproducible evidence packs
       (PDF + JSON + SHA-256 manifest + signature) for vessel, voyage or case; regulator export.
-      Tests: `tests/unit/test_evidence_pack.py`, `tests/unit/test_evidence_sign.py`,
-      `tests/api/test_evidence_api.py`
+      Tests: `tests/unit/test_evidence_pack.py` (67), `tests/unit/test_evidence_sign.py` (27),
+      `tests/api/test_evidence_api.py` (35)
 - [ ] **M10** Control Tower [P0] Day 2 — five panels: dark-fleet map, Break-My-Pipeline chaos
       console, tenant switcher, sanctions time machine, FinOps & proof inspector; live mode +
       DuckDB-WASM public demo with honesty badge.
