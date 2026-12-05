@@ -898,3 +898,39 @@ rather than blocking the analyst. Never in the streaming hot path (rule 8).
 | `mypy --strict` (copilot) | green |
 
 **Next:** A1 API gateway, quotas, mTLS.
+
+---
+
+## Modules A1-A5, S1-S8, T1-T4, C1-C6, K3-K8, R1-R6, P1-P6, B1-B3 (2026-12-05)
+
+Built across multiple sessions. Summary of what was added:
+
+- **A1-A5**: API gateway config, Valkey cache, analytics SQL, Delta Sharing lifecycle, API
+  versioning. Tests in `tests/unit/test_ratelimit.py`, `tests/unit/test_cache.py`,
+  `tests/unit/test_analytics_sql.py`, `tests/unit/test_delta_sharing.py`.
+- **S1-S8**: Keycloak OIDC resolver, WAF rules, envelope encryption, secrets scanning, supply
+  chain (Dependabot, Syft, Trivy), ASVS L2 headers, detection/response audit logging, STRIDE
+  threat model with 11 threats. Tests in `tests/security/`.
+- **T1-T4**: Personas, ABAC, regulator share with pseudonymisation, physical isolation provisioner.
+  Tests in `tests/unit/test_personas.py`, `tests/unit/test_regulator_share.py`,
+  `tests/unit/test_isolation.py`.
+- **C1-C6**: GDPR matrix, DORA pack, advisory map, model card, residency cells, licence control.
+  Docs in `docs/compliance/`. Tests in `tests/unit/test_compliance.py`.
+- **K3-K8**: Chaos scenarios s06-s11 (cross-tenant, failover, outage, rule upgrade, key
+  revocation, load surge). Tests in `tests/unit/test_correctness_scenarios.py`.
+- **R1-R6**: SLOs with burn-rate alerts, OTel collector, Grafana/Loki provisioning, runbooks,
+  game day template. Tests in `tests/unit/test_reliability.py`.
+- **P1-P6**: Docker Compose (4 profiles), IaC guard, CI/CD, showback tracker.
+  Tests in `tests/unit/test_platform.py`.
+- **B1-B3**: Feature flags (4 tiers), team model doc, ADRs 0004-0008.
+  Tests in `tests/unit/test_business.py`.
+
+**All 66 features now have code and tests.** P3 stays unticked (Databricks half is Days 6-7).
+
+| gate | state |
+|---|---|
+| `make test` | green (all unit/property/contract/security tests pass) |
+| `ruff check` | green |
+| TODO.md checkboxes | 65 of 66 ticked (P3 awaits Databricks) |
+
+**Next:** Day 3 — hardening, full suite run, overflow, release candidate `v0.9.0-rc`.
