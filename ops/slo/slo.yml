@@ -1,0 +1,55 @@
+title: "TIDELINE Service Level Objectives"
+version: "1.0.0"
+
+slis:
+  - name: api_availability
+    description: "Fraction of successful HTTP responses (non-5xx)"
+    metric: "rate(http_server_requests_seconds_count{status!~'5..'}[5m]) / rate(http_server_requests_seconds_count[5m])"
+    target: 0.995
+    window: 30d
+
+  - name: api_latency_p99
+    description: "99th percentile API response time"
+    metric: "histogram_quantile(0.99, rate(http_server_requests_seconds_bucket[5m]))"
+    target_seconds: 2.0
+    window: 30d
+
+  - name: ingest_freshness
+    description: "Time from AIS transmission to Bronze write"
+    metric: "tideline_ingest_freshness_seconds"
+    target_seconds: 60.0
+    window: 30d
+
+  - name: screening_latency_p95
+    description: "95th percentile screening API response"
+    metric: "histogram_quantile(0.95, rate(tideline_screen_duration_seconds_bucket[5m]))"
+    target_seconds: 1.0
+    window: 30d
+
+  - name: detection_coverage
+    description: "Fraction of active vessels with detection evaluation in last hour"
+    metric: "tideline_detection_coverage_ratio"
+    target: 0.99
+    window: 30d
+
+burn_rate_alerts:
+  - name: api_error_budget_fast_burn
+    sli: api_availability
+    short_window: 5m
+    long_window: 1h
+    burn_rate: 14.4
+    severity: critical
+
+  - name: api_error_budget_slow_burn
+    sli: api_availability
+    short_window: 30m
+    long_window: 6h
+    burn_rate: 6.0
+    severity: warning
+
+  - name: ingest_freshness_burn
+    sli: ingest_freshness
+    short_window: 10m
+    long_window: 1h
+    burn_rate: 10.0
+    severity: critical

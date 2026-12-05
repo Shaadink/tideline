@@ -1,0 +1,43 @@
+title: "TIDELINE Game Day Template"
+version: "1.0.0"
+
+phases:
+  - name: preparation
+    duration_minutes: 30
+    tasks:
+      - "Review runbooks for scenarios being tested"
+      - "Confirm monitoring dashboards are accessible"
+      - "Take a snapshot of current SLO status"
+      - "Notify stakeholders of game day window"
+
+  - name: execution
+    duration_minutes: 120
+    scenarios:
+      - name: "Feed outage"
+        chaos_scenario: s08
+        expected: "Coverage banner shown, no false dark gaps"
+        runbook: "ingest_freshness_degraded.md"
+
+      - name: "API error surge"
+        chaos_scenario: s11
+        expected: "Rate limiting kicks in, deferred lane absorbs"
+        runbook: "api_high_error_rate.md"
+
+      - name: "Tenant exit"
+        chaos_scenario: s10
+        expected: "Crypto-shred completes, shares revoked"
+        runbook: "cross_tenant_denial.md"
+
+  - name: review
+    duration_minutes: 60
+    tasks:
+      - "Compare SLO status before/after"
+      - "Review alert firing and response times"
+      - "Document findings and action items"
+      - "Update runbooks with lessons learned"
+
+success_criteria:
+  - "All alerts fire within 5 minutes of fault injection"
+  - "Runbooks are sufficient to diagnose and resolve"
+  - "No data loss or cross-tenant leakage"
+  - "Recovery time within SLO"
