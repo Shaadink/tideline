@@ -294,7 +294,7 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 
 ## Cloud execution tasks (Days 4–8) — require owner approval before any apply
 
-- [ ] Day 4 Azure foundation apply, GitHub OIDC, 30-min kill switch
+- [x] Day 4 Azure foundation apply, GitHub OIDC, 30-min kill switch
 - [ ] Day 5 containers, live AIS via Event Hubs, negative tests, Prowler/Checkov, canary, k6 1x+5x,
       second-region drill + destroy, restore drill, cost export
 - [ ] Day 6 Databricks trial, workspace, Unity Catalog, bundle deploy, SDP + stateful job, chaos 1–3
