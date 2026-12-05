@@ -1,0 +1,30 @@
+name: Nightly Chaos
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  chaos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv sync --all-extras
+
+      - name: Run chaos scenarios s01-s06
+        run: |
+          for s in s01 s02 s03 s04 s05 s06; do
+            echo "=== Scenario $s ==="
+            uv run python -m tideline.chaos.runner --scenario $s --prove
+          done
+        env:
+          TIDELINE_ENV: ci
+
+      - name: Upload proof receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaos-receipts
+          path: demo/proof/chaos_receipts.json
+          retention-days: 30

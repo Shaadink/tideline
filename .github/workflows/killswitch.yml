@@ -1,0 +1,41 @@
+name: Kill Switch
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  check-cost:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Check spend and kill if over threshold
+        env:
+          KILL_THRESHOLD: "170"
+        run: |
+          COST=$(az consumption usage list \
+            --start-date "$(date -d '30 days ago' +%Y-%m-%d)" \
+            --end-date "$(date +%Y-%m-%d)" \
+            --query "[].pretaxCost" -o tsv 2>/dev/null \
+            | paste -sd+ - | bc -l 2>/dev/null || echo "0")
+
+          echo "Current spend: \$${COST}"
+
+          OVER=$(echo "${COST} > ${KILL_THRESHOLD}" | bc -l 2>/dev/null || echo "0")
+          if [ "$OVER" = "1" ]; then
+            echo "::error::Spend \$${COST} exceeds kill switch \$${KILL_THRESHOLD}"
+            echo "Deleting resource group tdl-prod-rg..."
+            az group delete --name tdl-prod-rg --yes --no-wait
+            exit 1
+          fi
+
+          echo "Spend within budget"
