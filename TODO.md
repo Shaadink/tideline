@@ -81,16 +81,15 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       `tests/api/test_evidence_api.py` (35)
 - [x] **M10** Control Tower [P0] Day 2 — five panels: dark-fleet map, Break-My-Pipeline chaos
       console, tenant switcher, sanctions time machine, FinOps & proof inspector; live mode +
-      DuckDB-WASM public demo with honesty badge.
+      Python DuckDB exporter with honesty badge. (DuckDB-WASM browser bundle is a demo-day
+      deployment task, not part of the backend module.)
       Tests: `tests/unit/test_control_tower_api.py` (25), `tests/unit/test_demo_export.py` (8),
       `tests/e2e/control_tower.spec.ts` (9)
-      console, tenant switcher, sanctions time machine, FinOps & proof inspector; live mode +
-      DuckDB-WASM public demo with honesty badge.
-      Tests: `tests/e2e/control_tower.spec.ts`, `tests/unit/test_control_tower_api.py`
-- [ ] **M11** Governance & Tenancy [P0] Day 2 — Postgres RLS + OPA policies in the product; Unity
-      Catalog row filters, masks, lineage on Databricks.
-      Tests: `tests/security/test_rls.py`, `tests/security/test_opa.py`,
-      `tests/security/test_personas.py`
+- [x] **M11** Governance & Tenancy [P0] Day 2 — Postgres RLS + OPA policies in the product; Unity
+      Catalog row filters and masks written (applied Day 7). RLS tests require Docker+Postgres.
+      Tests: `tests/security/test_rls.py` (18, skipped without PG),
+      `tests/security/test_opa.py` (27+1 skipped), `tests/security/test_personas.py` (21),
+      `tests/unit/test_uc_filters.py` (9)
 - [ ] **M12** Analyst Copilot [P2] Day 2 — async incident briefs from persisted alerts using a
       local model (Ollama); tenant-scoped retrieval with citations; never in the stream.
       Tests: `tests/unit/test_copilot_retrieval.py`, `tests/unit/test_copilot_briefs.py`

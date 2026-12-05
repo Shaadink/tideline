@@ -5,8 +5,7 @@
 2. **Chaos console** — run a scenario, get its proof receipt, list what's available. Runs are
    asynchronous because a scenario takes 10-15 seconds: POST starts one, GET polls it.
 3. **Tenant switcher** — the synthetic tenants defined for chaos scenarios, presented so the UI
-   can let the operator switch context. Enforcement (RLS, OPA) arrives in M11; until then the
-   list labels each tenant with its kind and notes the limitation.
+   can let the operator switch context. Enforcement is via Postgres RLS + OPA (M11).
 4. **Sanctions time machine** — query (a): what we believed at system time S about valid time V.
    Two calls at different system times and a client-side diff show what changed.
 5. **FinOps and proof** — the Terraform guard's current violations (should be zero), and the
@@ -34,6 +33,7 @@ from tideline.chaos.runner import ChaosRun, run_scenario
 from tideline.chaos.tenants import DEFAULT_TENANTS
 from tideline.common.errors import TidelineError
 from tideline.finops.iac import check_all, environments, inventory, modules
+from tideline.ledger.queries import LedgerQueries
 from tideline.oracle.pillars import prove
 from tideline.oracle.receipts import ProofReceipt, ReceiptLog, build_receipt, read_receipts
 from tideline.workbench.models import Role
@@ -334,7 +334,7 @@ def list_tenants(
     return {
         "tenants": tenants,
         "total": len(tenants),
-        "enforcement": "pending M11 (Postgres RLS + OPA)",
+        "enforcement": "Postgres RLS + OPA (M11)",
         "mode": SourceMode.derive(type(context.source).__name__),
     }
 
@@ -357,14 +357,15 @@ def time_machine(
     showing what changed between two moments of knowledge.
     """
     principal.actor.require(*MAY_VIEW, action="using the sanctions time machine")
-    # LedgerQueries is not wired into the context yet (arrives with the Gold-backed source).
-    # Until then, the endpoint returns an empty result with a note.
+    ledger: LedgerQueries | None = getattr(context, "ledger_queries", None)
+    if ledger is None:
+        ledger = LedgerQueries()
+    designations = ledger.as_of(system_ts_ms=system_ts_ms, valid_ts_ms=valid_ts_ms)
     return {
         "valid_ts_ms": valid_ts_ms,
         "system_ts_ms": system_ts_ms,
-        "designations": [],
-        "total": 0,
-        "note": "ledger queries arrive with the Gold-backed source; this returns the structure",
+        "designations": designations,
+        "total": len(designations),
         "mode": SourceMode.derive(type(context.source).__name__),
     }
 

@@ -5,7 +5,7 @@ turn a credential into an :class:`~tideline.workbench.models.Actor` with real ro
 refuse. There is no anonymous path and no default actor, because an audit trail whose entries
 say "system" proves nothing about who decided.
 
-Keycloak (OIDC, MFA, role mapping) arrives with M11 and is the deployment's resolver. Until then
+Keycloak (OIDC, MFA, role mapping) arrives with S1 and is the deployment's resolver. Until then
 a static token resolver runs, and it is built so it cannot quietly become the production
 mechanism:
 

@@ -1184,3 +1184,29 @@ before writing the DuckDB file. The manifest and dist/ are checked.
 **D-171 - DuckDB-WASM deferred to Day 3 hardening.** The control tower builds and tests with the
 API source. The DuckDB-WASM `DuckDbSource` implementation is stubbed in types.ts; the actual
 WASM loading and the demo-mode switch arrive with the public demo build.
+
+**D-172 - No tenant_id on gold tables (rule 7).** Alerts are public facts; tenant visibility is
+through a portfolio join in both Postgres RLS and Unity Catalog row filters. This prevents the
+common mistake of duplicating alerts per tenant.
+
+**D-173 - App role is NOSUPERUSER + NOBYPASSRLS + FORCE RLS.** The `tideline_app` role created
+in `00-extensions.sql` is NOSUPERUSER and NOBYPASSRLS. All six RLS-protected tables have
+`FORCE ROW LEVEL SECURITY` so even the table owner sees filtered rows.
+
+**D-174 - Tenant set per transaction with set_config.** `SELECT set_config('app.tenant_id',
+:tid, true)` is transaction-local and cannot leak across pooled connections. The RLS policies
+read `NULLIF(current_setting('app.tenant_id', true), '')` so an empty setting returns zero rows.
+
+**D-175 - OPA denies on failure.** When OPA is unreachable or returns an error, `OpaClient`
+returns `OpaDecision(allowed=False)`. The API never fails open.
+
+**D-176 - Persona matrix is the single source of truth.** The six personas (T1) with their
+roles and allowed/denied actions are defined in `tenancy/personas.py`. Both `test_opa.py` and
+`test_personas.py` check against this matrix, so RLS and OPA cannot drift apart.
+
+**D-177 - UC row filters and masks written now, applied on Day 7.** The SQL in `databricks/uc/`
+is tested statically. Application requires a Databricks workspace (Day 6-7).
+
+**D-178 - Time-machine endpoint wired to real LedgerQueries.** Removed the stub that returned
+empty designations with a note. The endpoint now calls `LedgerQueries.as_of()` which returns
+real results from the in-memory DuckDB ledger.

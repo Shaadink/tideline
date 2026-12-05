@@ -56,7 +56,7 @@ const TENANTS_RESPONSE = {
     { tenant_id: "supervisor", display_name: "National Maritime Supervisor (SYNTHETIC)", kind: "REGULATOR" },
   ],
   total: 2,
-  enforcement: "pending M11 (Postgres RLS + OPA)",
+  enforcement: "Postgres RLS + OPA (M11)",
   mode: "CAPTURED REPLAY",
 };
 
@@ -65,7 +65,6 @@ const TIME_MACHINE_RESPONSE = {
   system_ts_ms: 2000,
   designations: [],
   total: 0,
-  note: "ledger queries arrive with the Gold-backed source",
   mode: "CAPTURED REPLAY",
 };
 

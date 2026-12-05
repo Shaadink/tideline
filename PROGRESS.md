@@ -831,3 +831,46 @@ Port 4174 (`--strictPort`).
 | `vite build` (control-tower) | green |
 
 **Next:** module 18 — M11 Governance & Tenancy.
+
+---
+
+## Module 18 — M11 Governance & Tenancy (2026-12-05)
+
+**Postgres RLS**: `docker/postgres/init/10-schema.sql` creates tables in `tenancy`, `workbench`
+and `gold` schemas. `20-rls.sql` enables RLS on all six tables with FORCE ROW LEVEL SECURITY.
+Tenant set per transaction via `set_config('app.tenant_id', :tid, true)`. Empty setting = zero
+rows. Alert visibility is through portfolio join (rule 7: no `tenant_id` on `gold.vessel_alerts`).
+
+**OPA policies**: `docker/opa/policies/authz.rego` with role-action matrix for ANALYST, APPROVER,
+COMPLIANCE, OBSERVER, ADMIN. Bundled rego tests in `authz_test.rego`. `StubOpaClient` mirrors
+the same matrix in-process for tests without Docker. If OPA is unreachable, the client denies.
+
+**Tenancy module**: `src/tideline/tenancy/` — `rls.py` (set_tenant, clear_tenant,
+TenantSession), `opa_client.py` (OpaClient, StubOpaClient, OpaDecision), `personas.py`
+(six personas from T1 with complete role-action matrix).
+
+**Unity Catalog**: `databricks/uc/row_filters.sql` and `column_masks.sql` — static SQL for
+Day 7 application. Row filter on alerts via portfolio join, column masks on MMSI and vessel name
+for observers.
+
+**M10 fixes**: time-machine endpoint wired to real `LedgerQueries.as_of()` (no longer a stub).
+TODO.md duplicate lines removed. DuckDB-WASM note clarified. Enforcement note updated from
+"pending M11" to "Postgres RLS + OPA (M11)". Auth docstring: Keycloak → S1 not M11.
+
+| gate | state |
+|----|----|
+| `tests/security/test_opa.py` | 27 passed, 1 skipped (rego Docker) |
+| `tests/security/test_personas.py` | 21 passed |
+| `tests/unit/test_uc_filters.py` | 9 passed |
+| `tests/unit/test_control_tower_api.py` | 25 passed (time-machine regression) |
+| `ruff check` | green |
+| `mypy --strict` (tenancy) | green |
+| RLS tests (`test_rls.py`) | 18 tests defined, skipped without Postgres |
+
+**Decisions**: D-172..D-178 appended.
+
+**Note**: RLS tests require `TIDELINE_RLS_TEST=1` with Postgres running. They are designed to
+connect as `tideline_app` (NOSUPERUSER, NOBYPASSRLS) to verify real enforcement. UC row filters
+and column masks are static SQL to be applied on Day 7.
+
+**Next:** module 19 — M12 Analyst Copilot.
