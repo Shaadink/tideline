@@ -934,3 +934,26 @@ Built across multiple sessions. Summary of what was added:
 | TODO.md checkboxes | 65 of 66 ticked (P3 awaits Databricks) |
 
 **Next:** Day 3 — hardening, full suite run, overflow, release candidate `v0.9.0-rc`.
+
+---
+
+## Day 3 — Fri 5 Dec 2026: hardening and release candidate
+
+**Hardening fixes:**
+- Fixed s07-s11 scenario faults: used `type:` instead of `kind:`, crashing `FaultSpec.from_mapping`.
+  Moved to `scenario_faults:` key; generator pops it; tests read from `scenario_faults`.
+- Fixed TODO.md test file references: 38 mismatched paths pointed to files that never existed.
+  Updated to actual test files.
+
+**Full suite: 3154 passed, 23 skipped, 0 failed** (10 min 18 s).
+
+**Tagged `v0.9.0-rc`.**
+
+| gate | state |
+|---|---|
+| `make test` | green: 3154 passed, 23 skipped |
+| `ruff check` | green |
+| `v0.9.0-rc` tag | pushed |
+| TODO checkboxes | 65/66 (P3 Databricks half → Days 6-7) |
+
+**Next:** Day 4-5 — Azure deploy (requires owner approval before any `terraform apply`).
