@@ -128,7 +128,8 @@ class ShareManager:
     ) -> ShareGrant:
         """Create a new share grant."""
         tenant_shares = [
-            g for g in self._grants.values()
+            g
+            for g in self._grants.values()
             if g.tenant_id == tenant_id and g.status is ShareStatus.ACTIVE
         ]
         if len(tenant_shares) >= MAX_SHARES_PER_TENANT:
@@ -269,8 +270,6 @@ class ShareManager:
             "total_grants": len(self._grants),
             "active": sum(1 for g in self._grants.values() if g.status is ShareStatus.ACTIVE),
             "revoked": sum(1 for g in self._grants.values() if g.status is ShareStatus.REVOKED),
-            "shredded": sum(
-                1 for g in self._grants.values() if g.status is ShareStatus.SHREDDED
-            ),
+            "shredded": sum(1 for g in self._grants.values() if g.status is ShareStatus.SHREDDED),
             "shred_events": len(self._shred_events),
         }

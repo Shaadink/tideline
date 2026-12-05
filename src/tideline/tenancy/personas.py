@@ -24,12 +24,25 @@ class Persona:
 
 
 #: Actions that exist in the system.
-ALL_ACTIONS: Final[frozenset[str]] = frozenset({
-    "view_case", "create_case", "add_note", "propose_disposition",
-    "approve_disposition", "reject_disposition", "release_to_regulator",
-    "view_alert", "view_portfolio", "view_evidence", "screen_vessel",
-    "manage_portfolio", "manage_membership", "manage_tenant", "view_tenant",
-})
+ALL_ACTIONS: Final[frozenset[str]] = frozenset(
+    {
+        "view_case",
+        "create_case",
+        "add_note",
+        "propose_disposition",
+        "approve_disposition",
+        "reject_disposition",
+        "release_to_regulator",
+        "view_alert",
+        "view_portfolio",
+        "view_evidence",
+        "screen_vessel",
+        "manage_portfolio",
+        "manage_membership",
+        "manage_tenant",
+        "view_tenant",
+    }
+)
 
 
 def _persona(
@@ -56,61 +69,112 @@ PERSONAS: Final[tuple[Persona, ...]] = (
         actor_id="admin-01",
         tenant_id="alpha-bank",
         roles=("ADMIN",),
-        allowed=frozenset({
-            "view_case", "view_alert", "view_portfolio", "view_evidence",
-            "manage_portfolio", "manage_membership", "manage_tenant", "view_tenant",
-            "screen_vessel",
-        }),
+        allowed=frozenset(
+            {
+                "view_case",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "manage_portfolio",
+                "manage_membership",
+                "manage_tenant",
+                "view_tenant",
+                "screen_vessel",
+            }
+        ),
     ),
     _persona(
         name="Insurer A analyst",
         actor_id="insurer-a-analyst",
         tenant_id="northsea-mutual",
         roles=("ANALYST",),
-        allowed=frozenset({
-            "view_case", "create_case", "add_note", "propose_disposition",
-            "view_alert", "view_portfolio", "view_evidence", "screen_vessel", "view_tenant",
-        }),
+        allowed=frozenset(
+            {
+                "view_case",
+                "create_case",
+                "add_note",
+                "propose_disposition",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "screen_vessel",
+                "view_tenant",
+            }
+        ),
     ),
     _persona(
         name="Bank B junior",
         actor_id="bank-b-junior",
         tenant_id="alpha-bank",
         roles=("ANALYST",),
-        allowed=frozenset({
-            "view_case", "create_case", "add_note", "propose_disposition",
-            "view_alert", "view_portfolio", "view_evidence", "screen_vessel", "view_tenant",
-        }),
+        allowed=frozenset(
+            {
+                "view_case",
+                "create_case",
+                "add_note",
+                "propose_disposition",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "screen_vessel",
+                "view_tenant",
+            }
+        ),
     ),
     _persona(
         name="Bank B senior",
         actor_id="bank-b-senior",
         tenant_id="alpha-bank",
         roles=("APPROVER",),
-        allowed=frozenset({
-            "view_case", "create_case", "add_note", "propose_disposition",
-            "approve_disposition", "reject_disposition",
-            "view_alert", "view_portfolio", "view_evidence", "screen_vessel", "view_tenant",
-        }),
+        allowed=frozenset(
+            {
+                "view_case",
+                "create_case",
+                "add_note",
+                "propose_disposition",
+                "approve_disposition",
+                "reject_disposition",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "screen_vessel",
+                "view_tenant",
+            }
+        ),
     ),
     _persona(
         name="Port C",
         actor_id="port-c-officer",
         tenant_id="port-authority",
         roles=("ANALYST",),
-        allowed=frozenset({
-            "view_case", "create_case", "add_note", "propose_disposition",
-            "view_alert", "view_portfolio", "view_evidence", "screen_vessel", "view_tenant",
-        }),
+        allowed=frozenset(
+            {
+                "view_case",
+                "create_case",
+                "add_note",
+                "propose_disposition",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "screen_vessel",
+                "view_tenant",
+            }
+        ),
     ),
     _persona(
         name="External regulator",
         actor_id="regulator-01",
         tenant_id="supervisor",
         roles=("OBSERVER",),
-        allowed=frozenset({
-            "view_case", "view_alert", "view_portfolio", "view_evidence", "view_tenant",
-        }),
+        allowed=frozenset(
+            {
+                "view_case",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "view_tenant",
+            }
+        ),
     ),
 )
 

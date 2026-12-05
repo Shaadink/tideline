@@ -98,9 +98,7 @@ def build_prompt(request: BriefRequest) -> str:
     parts.append("Context (each item has a citation):\n")
     for i, ctx in enumerate(request.context, 1):
         cite = ctx.citation
-        parts.append(
-            f"[{i}] ({cite.source_type}:{cite.source_id}) {ctx.text}\n"
-        )
+        parts.append(f"[{i}] ({cite.source_type}:{cite.source_id}) {ctx.text}\n")
 
     return "\n".join(parts)
 

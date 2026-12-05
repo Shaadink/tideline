@@ -62,3 +62,4 @@ Thumbs.db
 # large media kept out of git until release
 demo/videos/*.webm
 demo/videos/*.mp4
+infra/terraform/envs/azure-prod/tfplan

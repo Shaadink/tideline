@@ -319,9 +319,7 @@ class OidcResolver:
         if not roles:
             raise AuthError("the token grants no recognised roles")
 
-        display = str(
-            claims.get("preferred_username", claims.get("name", actor_id))
-        )
+        display = str(claims.get("preferred_username", claims.get("name", actor_id)))
 
         actor = Actor(
             actor_id=actor_id,

@@ -49,6 +49,7 @@ MAY_VIEW = (Role.ANALYST, Role.APPROVER, Role.COMPLIANCE, Role.OBSERVER)
 # Data-source mode derivation
 # ---------------------------------------------------------------------------
 
+
 class SourceMode:
     """Pure-function derivation of the honesty badge."""
 
@@ -78,6 +79,7 @@ class SourceMode:
 # ---------------------------------------------------------------------------
 # Chaos run state (in-process, one at a time)
 # ---------------------------------------------------------------------------
+
 
 class ChaosError(TidelineError):
     """A chaos run failed or was refused."""
@@ -189,6 +191,7 @@ def get_chaos_store() -> ChaosRunStore:
 # 1. Fleet map
 # ---------------------------------------------------------------------------
 
+
 def _feature(entry: FleetEntry) -> dict[str, Any]:
     """Turn a fleet entry into a GeoJSON Feature."""
     geometry: dict[str, Any] | None = None
@@ -235,6 +238,7 @@ def fleet_map(
 # 2. Chaos console
 # ---------------------------------------------------------------------------
 
+
 @router.get("/chaos/scenarios", status_code=status.HTTP_200_OK)
 def list_scenarios(
     context: ContextDep,
@@ -247,12 +251,14 @@ def list_scenarios(
     scenarios = []
     for name in names:
         spec = load_scenario(name)
-        scenarios.append({
-            "id": spec.scenario,
-            "title": spec.title,
-            "seed": spec.seed,
-            "proves": spec.proves,
-        })
+        scenarios.append(
+            {
+                "id": spec.scenario,
+                "title": spec.title,
+                "seed": spec.seed,
+                "proves": spec.proves,
+            }
+        )
     return {
         "scenarios": scenarios,
         "total": len(scenarios),
@@ -279,6 +285,7 @@ def start_chaos_run(
     load_scenario(scenario)
     store = get_chaos_store()
     import tempfile
+
     root = Path(tempfile.mkdtemp(prefix="tideline-chaos-"))
     state = store.start(scenario, root=root)
     return {
@@ -310,6 +317,7 @@ def get_chaos_run(
 # ---------------------------------------------------------------------------
 # 3. Tenant switcher
 # ---------------------------------------------------------------------------
+
 
 @router.get("/tenants", status_code=status.HTTP_200_OK)
 def list_tenants(
@@ -343,6 +351,7 @@ def list_tenants(
 # 4. Sanctions time machine
 # ---------------------------------------------------------------------------
 
+
 @router.get("/time-machine", status_code=status.HTTP_200_OK)
 def time_machine(
     context: ContextDep,
@@ -373,6 +382,7 @@ def time_machine(
 # ---------------------------------------------------------------------------
 # 5. FinOps and proof
 # ---------------------------------------------------------------------------
+
 
 @router.get("/finops/guard", status_code=status.HTTP_200_OK)
 def finops_guard(

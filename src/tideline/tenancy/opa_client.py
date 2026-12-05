@@ -113,28 +113,72 @@ class StubOpaClient(OpaClient):
     """
 
     ROLE_ACTIONS: Final[dict[str, frozenset[str]]] = {
-        "ANALYST": frozenset({
-            "view_case", "create_case", "add_note", "propose_disposition",
-            "view_alert", "view_portfolio", "view_evidence", "screen_vessel", "view_tenant",
-        }),
-        "APPROVER": frozenset({
-            "view_case", "create_case", "add_note", "propose_disposition",
-            "approve_disposition", "reject_disposition", "view_alert", "view_portfolio",
-            "view_evidence", "screen_vessel", "view_tenant",
-        }),
-        "COMPLIANCE": frozenset({
-            "view_case", "create_case", "add_note", "propose_disposition",
-            "approve_disposition", "reject_disposition", "release_to_regulator",
-            "view_alert", "view_portfolio", "view_evidence", "screen_vessel", "view_tenant",
-        }),
-        "OBSERVER": frozenset({
-            "view_case", "view_alert", "view_portfolio", "view_evidence", "view_tenant",
-        }),
-        "ADMIN": frozenset({
-            "view_case", "view_alert", "view_portfolio", "view_evidence",
-            "manage_portfolio", "manage_membership", "manage_tenant", "view_tenant",
-            "screen_vessel",
-        }),
+        "ANALYST": frozenset(
+            {
+                "view_case",
+                "create_case",
+                "add_note",
+                "propose_disposition",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "screen_vessel",
+                "view_tenant",
+            }
+        ),
+        "APPROVER": frozenset(
+            {
+                "view_case",
+                "create_case",
+                "add_note",
+                "propose_disposition",
+                "approve_disposition",
+                "reject_disposition",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "screen_vessel",
+                "view_tenant",
+            }
+        ),
+        "COMPLIANCE": frozenset(
+            {
+                "view_case",
+                "create_case",
+                "add_note",
+                "propose_disposition",
+                "approve_disposition",
+                "reject_disposition",
+                "release_to_regulator",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "screen_vessel",
+                "view_tenant",
+            }
+        ),
+        "OBSERVER": frozenset(
+            {
+                "view_case",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "view_tenant",
+            }
+        ),
+        "ADMIN": frozenset(
+            {
+                "view_case",
+                "view_alert",
+                "view_portfolio",
+                "view_evidence",
+                "manage_portfolio",
+                "manage_membership",
+                "manage_tenant",
+                "view_tenant",
+                "screen_vessel",
+            }
+        ),
     }
 
     def __init__(self) -> None:
@@ -154,10 +198,7 @@ class StubOpaClient(OpaClient):
             actions = self.ROLE_ACTIONS.get(role, frozenset())
             if action in actions:
                 return OpaDecision(allowed=True)
-        reasons = (
-            ("no roles granted",) if not roles
-            else (f"none of {list(roles)} may {action}",)
-        )
+        reasons = ("no roles granted",) if not roles else (f"none of {list(roles)} may {action}",)
         return OpaDecision(allowed=False, reasons=reasons)
 
     def healthy(self) -> bool:

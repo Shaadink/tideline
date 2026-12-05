@@ -134,9 +134,7 @@ class MemorySource:
         entries: list[FleetEntry] = []
         for key in self.vessels():
             facts = self._facts.get(key, {})
-            findings = [
-                f for f in self._findings.get(key, ()) if f.window_start_ms <= as_of_ms
-            ]
+            findings = [f for f in self._findings.get(key, ()) if f.window_start_ms <= as_of_ms]
             max_sev = max((f.severity for f in findings), default=None)
             entries.append(
                 FleetEntry(

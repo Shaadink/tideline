@@ -1,0 +1,5 @@
+﻿=== ruff check ===
+All checks passed!
+=== ruff format ===
+157 files already formatted
+=== PASS ===

@@ -41,46 +41,54 @@ class Feature(StrEnum):
 
 
 TIER_FEATURES: Final[dict[Tier, frozenset[Feature]]] = {
-    Tier.SCREEN: frozenset({
-        Feature.SCREENING_API,
-        Feature.BATCH_SCREENING,
-    }),
-    Tier.MONITOR: frozenset({
-        Feature.SCREENING_API,
-        Feature.BATCH_SCREENING,
-        Feature.PORTFOLIO_MONITORING,
-        Feature.WEBHOOKS,
-        Feature.SIEM_EXPORT,
-        Feature.EVIDENCE_PACKS,
-    }),
-    Tier.ENTERPRISE: frozenset({
-        Feature.SCREENING_API,
-        Feature.BATCH_SCREENING,
-        Feature.PORTFOLIO_MONITORING,
-        Feature.WEBHOOKS,
-        Feature.SIEM_EXPORT,
-        Feature.EVIDENCE_PACKS,
-        Feature.WORKBENCH,
-        Feature.FOUR_EYES,
-        Feature.COPILOT,
-        Feature.DELTA_SHARING,
-    }),
-    Tier.SOVEREIGN: frozenset({
-        Feature.SCREENING_API,
-        Feature.BATCH_SCREENING,
-        Feature.PORTFOLIO_MONITORING,
-        Feature.WEBHOOKS,
-        Feature.SIEM_EXPORT,
-        Feature.EVIDENCE_PACKS,
-        Feature.WORKBENCH,
-        Feature.FOUR_EYES,
-        Feature.COPILOT,
-        Feature.DELTA_SHARING,
-        Feature.REGULATOR_SHARE,
-        Feature.PHYSICAL_ISOLATION,
-        Feature.CUSTOM_DETECTORS,
-        Feature.DEDICATED_INFRA,
-    }),
+    Tier.SCREEN: frozenset(
+        {
+            Feature.SCREENING_API,
+            Feature.BATCH_SCREENING,
+        }
+    ),
+    Tier.MONITOR: frozenset(
+        {
+            Feature.SCREENING_API,
+            Feature.BATCH_SCREENING,
+            Feature.PORTFOLIO_MONITORING,
+            Feature.WEBHOOKS,
+            Feature.SIEM_EXPORT,
+            Feature.EVIDENCE_PACKS,
+        }
+    ),
+    Tier.ENTERPRISE: frozenset(
+        {
+            Feature.SCREENING_API,
+            Feature.BATCH_SCREENING,
+            Feature.PORTFOLIO_MONITORING,
+            Feature.WEBHOOKS,
+            Feature.SIEM_EXPORT,
+            Feature.EVIDENCE_PACKS,
+            Feature.WORKBENCH,
+            Feature.FOUR_EYES,
+            Feature.COPILOT,
+            Feature.DELTA_SHARING,
+        }
+    ),
+    Tier.SOVEREIGN: frozenset(
+        {
+            Feature.SCREENING_API,
+            Feature.BATCH_SCREENING,
+            Feature.PORTFOLIO_MONITORING,
+            Feature.WEBHOOKS,
+            Feature.SIEM_EXPORT,
+            Feature.EVIDENCE_PACKS,
+            Feature.WORKBENCH,
+            Feature.FOUR_EYES,
+            Feature.COPILOT,
+            Feature.DELTA_SHARING,
+            Feature.REGULATOR_SHARE,
+            Feature.PHYSICAL_ISOLATION,
+            Feature.CUSTOM_DETECTORS,
+            Feature.DEDICATED_INFRA,
+        }
+    ),
 }
 
 

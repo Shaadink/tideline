@@ -142,10 +142,12 @@ class TenantRetriever:
             title=f"Case {case_id} ({case.get('state', '')})",
             ts_ms=int(case.get("created_at", 0)),
         )
-        chunks.append(RetrievedContext(
-            text=_format_case(case),
-            citation=case_citation,
-        ))
+        chunks.append(
+            RetrievedContext(
+                text=_format_case(case),
+                citation=case_citation,
+            )
+        )
 
         for alert in _sort_alerts(alerts):
             citation = Citation(
@@ -164,11 +166,13 @@ class TenantRetriever:
                     title=f"Note by {note.get('author', 'unknown')}",
                     ts_ms=int(note.get("ts_ms", 0)),
                 )
-                chunks.append(RetrievedContext(
-                    text=str(note.get("text", "")),
-                    citation=citation,
-                    relevance=0.85,
-                ))
+                chunks.append(
+                    RetrievedContext(
+                        text=str(note.get("text", "")),
+                        citation=citation,
+                        relevance=0.85,
+                    )
+                )
 
         return chunks[:MAX_CONTEXT_CHUNKS]
 
