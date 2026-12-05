@@ -1,0 +1,18 @@
+{
+  "label": "SYNTHETIC",
+  "description": "Planted demo storyline \u2014 no real vessel is described",
+  "positions_count": 645,
+  "designations_count": 1,
+  "vessels": [
+    {
+      "mmsi": 538009901,
+      "name": "SHADOW PALM",
+      "role": "dark tanker"
+    },
+    {
+      "mmsi": 353009902,
+      "name": "QUIET REEF",
+      "role": "STS counterparty"
+    }
+  ]
+}

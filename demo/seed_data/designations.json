@@ -1,0 +1,12 @@
+[
+  {
+    "subject_id": "OFAC-DEMO-99901",
+    "name": "QUIET REEF SHIPPING LTD (SYNTHETIC)",
+    "imo": 9902345,
+    "programme": "IRAN-EO13846",
+    "valid_from_ms": 1793520000000,
+    "system_from_ms": 1796248800000,
+    "source": "demo_seed",
+    "label": "SYNTHETIC"
+  }
+]

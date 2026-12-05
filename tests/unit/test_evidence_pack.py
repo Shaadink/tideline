@@ -801,7 +801,6 @@ class TestVoyages:
 
     def source(self) -> MemorySource:
         """Two detections and one designation that ended between them."""
-        from dataclasses import replace
 
         memory = MemorySource()
         memory.add_findings([finding(days_ago=3.0), finding(days_ago=40.0)])
