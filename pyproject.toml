@@ -57,7 +57,7 @@ ml = [
 ]
 geo = [
   "shapely>=2.0",
-  "pyproj>=3.7",
+  "pyproj>=3.8.0",
   "rasterio>=1.4",
 ]
 otel = [
