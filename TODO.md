@@ -90,9 +90,9 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       Tests: `tests/security/test_rls.py` (18, skipped without PG),
       `tests/security/test_opa.py` (27+1 skipped), `tests/security/test_personas.py` (21),
       `tests/unit/test_uc_filters.py` (9)
-- [ ] **M12** Analyst Copilot [P2] Day 2 — async incident briefs from persisted alerts using a
+- [x] **M12** Analyst Copilot [P2] Day 2 — async incident briefs from persisted alerts using a
       local model (Ollama); tenant-scoped retrieval with citations; never in the stream.
-      Tests: `tests/unit/test_copilot_retrieval.py`, `tests/unit/test_copilot_briefs.py`
+      Tests: `tests/unit/test_copilot_retrieval.py` (14), `tests/unit/test_copilot_briefs.py` (15)
 
 ## Data (7)
 

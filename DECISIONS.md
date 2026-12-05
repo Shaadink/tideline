@@ -1210,3 +1210,13 @@ is tested statically. Application requires a Databricks workspace (Day 6-7).
 **D-178 - Time-machine endpoint wired to real LedgerQueries.** Removed the stub that returned
 empty designations with a note. The endpoint now calls `LedgerQueries.as_of()` which returns
 real results from the in-memory DuckDB ledger.
+
+**D-179 - Copilot model: Ollama with llama3.2:3b default.** Small enough for a laptop, good
+enough for summaries. Switchable via constructor. No data leaves the deployment.
+
+**D-180 - Retrieval priority: severity then recency.** CRITICAL alerts first, then HIGH, etc.
+Within the same severity, most recent first. This matches how an investigator reads an inbox.
+
+**D-181 - Citations on every context chunk.** The generated brief references [source_type:id]
+so the analyst can verify claims. This is a compliance requirement: an AI summary without
+provenance is worth less than the summary itself.

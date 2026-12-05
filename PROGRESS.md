@@ -874,3 +874,27 @@ connect as `tideline_app` (NOSUPERUSER, NOBYPASSRLS) to verify real enforcement.
 and column masks are static SQL to be applied on Day 7.
 
 **Next:** module 19 — M12 Analyst Copilot.
+
+---
+
+## Module 19 — M12 Analyst Copilot (2026-12-05)
+
+**Retrieval**: `copilot/retrieval.py` — `TenantRetriever` gathers alerts, cases, entity data
+and investigator notes scoped to a single tenant. Every chunk carries a `Citation` with source
+type, id, title and timestamp. Alerts sorted by severity then recency. Capped at 20 chunks.
+
+**Brief generation**: `copilot/briefs.py` — `BriefGenerator` calls Ollama's HTTP API
+(`/api/generate`) with a system prompt and cited context. `StubBriefGenerator` returns
+deterministic results for tests. If Ollama is unreachable, the response carries an error
+rather than blocking the analyst. Never in the streaming hot path (rule 8).
+
+**Prompt template**: `copilot/prompts/incident_brief.txt`.
+
+| gate | state |
+|----|----|
+| `tests/unit/test_copilot_retrieval.py` | 14 passed |
+| `tests/unit/test_copilot_briefs.py` | 15 passed |
+| `ruff check` | green |
+| `mypy --strict` (copilot) | green |
+
+**Next:** A1 API gateway, quotas, mTLS.
