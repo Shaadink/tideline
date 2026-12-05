@@ -1,0 +1,151 @@
+{
+  "title": "TIDELINE STRIDE Threat Model",
+  "version": "1.0.0",
+  "date": "2026-12-05",
+  "scope": "TIDELINE multi-tenant maritime intelligence platform",
+  "methodology": "STRIDE per component",
+  "threats": [
+    {
+      "id": "T01",
+      "title": "Spoofed API caller identity",
+      "category": "Spoofing",
+      "component": "API Gateway / Auth",
+      "description": "Attacker presents forged or stolen JWT to impersonate a legitimate user.",
+      "severity": "HIGH",
+      "mitigations": [
+        {"ref": "tests/security/test_auth.py", "control": "OIDC JWT validation with MFA enforcement"},
+        {"ref": "docker/keycloak/realm-tideline.json", "control": "Keycloak TOTP mandatory policy"},
+        {"ref": "src/tideline/api/auth.py", "control": "Constant-time token comparison"}
+      ]
+    },
+    {
+      "id": "T02",
+      "title": "Spoofed AIS position data",
+      "category": "Spoofing",
+      "component": "Ingest Pipeline",
+      "description": "Vessel transmits false MMSI or position to evade detection.",
+      "severity": "HIGH",
+      "mitigations": [
+        {"ref": "src/tideline/detect/spoof.py", "control": "Speed/jump anomaly detection"},
+        {"ref": "src/tideline/detect/clone.py", "control": "Identity cloning detector"},
+        {"ref": "src/tideline/detect/rules.yaml", "control": "Versioned detection rules"}
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "Tampering with bitemporal ledger",
+      "category": "Tampering",
+      "component": "Ledger / Bronze Layer",
+      "description": "Attacker modifies historical sanctions or position data to hide past violations.",
+      "severity": "CRITICAL",
+      "mitigations": [
+        {"ref": "src/tideline/ledger/bitemporal.py", "control": "Append-only Bronze layer, never overwrite"},
+        {"ref": "src/tideline/evidence/sign.py", "control": "Signed evidence packs with hash chain"},
+        {"ref": "tests/chaos/", "control": "Three-pillar proof: 0 unaccounted, 0 duplicate, oracle parity"}
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "Tampering with encryption keys",
+      "category": "Tampering",
+      "component": "Tenant Key Store",
+      "description": "Attacker replaces DEK to decrypt other tenants' data.",
+      "severity": "CRITICAL",
+      "mitigations": [
+        {"ref": "src/tideline/tenancy/crypto.py", "control": "AES-256-GCM with tenant_id as AAD"},
+        {"ref": "tests/security/test_crypto_shred.py", "control": "Tenant isolation verified in tests"},
+        {"ref": "tests/unit/test_tenant_crypto.py", "control": "Wrong DEK and cross-tenant decrypt fail"}
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "Repudiation of screening decisions",
+      "category": "Repudiation",
+      "component": "Workbench / Audit Trail",
+      "description": "User denies making a disposition decision on a sanctions match.",
+      "severity": "HIGH",
+      "mitigations": [
+        {"ref": "src/tideline/api/auth.py", "control": "Every operation names an actor with issuer"},
+        {"ref": "src/tideline/evidence/pack.py", "control": "Signed evidence packs with timestamps"},
+        {"ref": "tests/security/test_detection.py", "control": "Audit log field completeness tests"}
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "Cross-tenant data leakage",
+      "category": "Information Disclosure",
+      "component": "Multi-tenancy / RLS",
+      "description": "Tenant A queries or receives data belonging to tenant B.",
+      "severity": "CRITICAL",
+      "mitigations": [
+        {"ref": "src/tideline/tenancy/rls.sql", "control": "Postgres RLS on all tenant tables"},
+        {"ref": "src/tideline/tenancy/crypto.py", "control": "Per-tenant encryption with AAD isolation"},
+        {"ref": "tests/unit/test_delta_sharing.py", "control": "Share lifecycle enforces tenant boundaries"}
+      ]
+    },
+    {
+      "id": "T07",
+      "title": "Encryption key exposure",
+      "category": "Information Disclosure",
+      "component": "Key Management",
+      "description": "DEK or KEK leaks through logs, errors, or memory dumps.",
+      "severity": "CRITICAL",
+      "mitigations": [
+        {"ref": "tests/security/test_no_secrets.py", "control": "No hardcoded secrets in source"},
+        {"ref": ".sops.yaml", "control": "SOPS encrypts secrets at rest"},
+        {"ref": ".pre-commit-config.yaml", "control": "Gitleaks blocks secret commits"}
+      ]
+    },
+    {
+      "id": "T08",
+      "title": "API rate limit exhaustion",
+      "category": "Denial of Service",
+      "component": "API Gateway",
+      "description": "Attacker floods the API to exhaust rate limits for legitimate tenants.",
+      "severity": "MEDIUM",
+      "mitigations": [
+        {"ref": "src/tideline/api/ratelimit.py", "control": "Per-tenant token bucket rate limiting"},
+        {"ref": "docker/traefik/", "control": "Coraza WAF with OWASP CRS"},
+        {"ref": "tests/api/test_quotas.py", "control": "Rate limit isolation tests per tenant"}
+      ]
+    },
+    {
+      "id": "T09",
+      "title": "Resource exhaustion via large payloads",
+      "category": "Denial of Service",
+      "component": "Ingest Pipeline",
+      "description": "Attacker sends oversized or malformed AIS payloads to consume resources.",
+      "severity": "MEDIUM",
+      "mitigations": [
+        {"ref": "src/tideline/ingest/validate.py", "control": "Payload size and schema validation"},
+        {"ref": "src/tideline/ingest/dispositions.py", "control": "QUARANTINED disposition for invalid data"}
+      ]
+    },
+    {
+      "id": "T10",
+      "title": "Privilege escalation via role manipulation",
+      "category": "Elevation of Privilege",
+      "component": "Auth / RBAC",
+      "description": "User modifies their JWT claims to gain ADMIN role.",
+      "severity": "HIGH",
+      "mitigations": [
+        {"ref": "src/tideline/api/auth.py", "control": "Gateway verifies JWT signature; resolver validates claims"},
+        {"ref": "docker/keycloak/realm-tideline.json", "control": "Role assignment via Keycloak admin only"},
+        {"ref": "tests/security/test_auth.py", "control": "Unknown roles are silently dropped, not granted"}
+      ]
+    },
+    {
+      "id": "T11",
+      "title": "Elevation via shared crypto key reuse",
+      "category": "Elevation of Privilege",
+      "component": "Tenant Key Store",
+      "description": "Shared key allows one tenant to decrypt another's data.",
+      "severity": "CRITICAL",
+      "mitigations": [
+        {"ref": "src/tideline/tenancy/crypto.py", "control": "Unique DEK per tenant, AAD binding"},
+        {"ref": "tests/unit/test_tenant_crypto.py", "control": "Cross-tenant decrypt fails"},
+        {"ref": "src/tideline/tenancy/sharing.py", "control": "Share grants are tenant-scoped with expiry"}
+      ]
+    }
+  ]
+}
