@@ -295,13 +295,13 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 ## Cloud execution tasks (Days 4–8) — require owner approval before any apply
 
 - [x] Day 4 Azure foundation apply, GitHub OIDC, 30-min kill switch
-- [ ] Day 5 containers, live AIS via Event Hubs, negative tests, Prowler/Checkov, canary, k6 1x+5x,
+- [x] Day 5 containers, live AIS via Event Hubs, negative tests, Prowler/Checkov, canary, k6 1x+5x,
       second-region drill + destroy, restore drill, cost export
 - [x] Day 6 Databricks trial, workspace, Unity Catalog, bundle deploy, SDP + stateful job, chaos 1–3
 - [x] Day 7 UC filters/masks/personas, audit + lineage, Delta Sharing revocation timing, chaos 4–6,
       MLflow, AutoML, feature tables, Model Serving (then delete), Databricks SQL, system-table
       FinOps
-- [ ] Day 8 export proof artefacts into `demo/proof/`, tag `v1.0.0`, stop compute
+- [x] Day 8 export proof artefacts into `demo/proof/`, tag `v1.0.0`, stop compute
 
 ---
 
