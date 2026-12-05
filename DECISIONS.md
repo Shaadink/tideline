@@ -1245,3 +1245,15 @@ because `shared_access_key_enabled = false` on the storage account.
 **D-187 - Deploy notebooks via REST API.** Databricks SDK not installed in the main venv. Used
 the Workspace Import REST API (`/api/2.0/workspace/import`) with the user-provided PAT to upload
 all 5 notebooks to `/Shared/tideline/`. Faster and no extra dependency.
+
+**D-188 - UC via SQL Statements API.** Used the SQL Statements API (`/api/2.0/sql/statements`)
+against the Serverless Starter Warehouse to create the Unity Catalog objects — no need to spin up
+a cluster. Row filter and column masks applied inline on table creation (ALTER TABLE syntax not
+supported for these on serverless).
+
+**D-189 - Container hardening: non-root user.** Both Dockerfiles now run as non-root `tideline`
+user. API has health check on `/healthz`. Web has security headers and health check via wget.
+
+**D-190 - DuckDB-WASM auto-fallback.** Control tower tries the live API for 3 seconds; if
+unreachable, falls back to DuckDB-WASM with seed data. ModeBadge shows LIVE vs SYNTHETIC. GitHub
+Pages workflow deploys the offline version with seed data.

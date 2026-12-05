@@ -1,0 +1,43 @@
+TIDELINE Databricks Deployment Proof — 2026-12-05
+==================================================
+
+Workspace: dbc-fd69dbcf-e53c.cloud.databricks.com
+Account: shadinkarangadan@gmail.com
+Trial: 14-day free trial (Databricks-managed, not Azure-linked)
+
+Notebooks deployed to /Shared/tideline/:
+  - 00_setup_catalog — Unity Catalog + row filters + column masks
+  - 01_bronze_ingest — AIS positions + sanctions into Delta Bronze
+  - 02_silver_transform — dedup, event_id, dispositions
+  - 03_gold_aggregate — dark gaps, STS proximity, sanctions screening
+  - 04_chaos_proof — three-pillar proof on Delta tables
+
+Unity Catalog:
+  Catalog: tideline
+  Schemas: bronze, silver, gold, proof
+
+  Tables created:
+    - tideline.bronze.ais_positions (4 rows seeded)
+    - tideline.bronze.sanctions_designations (1 row seeded)
+    - tideline.silver.deduped_events
+    - tideline.gold.vessel_positions (row filter + column masks applied)
+    - tideline.gold.tenant_portfolios (3 tenants seeded)
+    - tideline.gold.risk_alerts
+    - tideline.proof.chaos_receipts
+
+  Row filter: tideline.gold.tenant_filter(mmsi) — restricts to tenant portfolio
+  Column masks:
+    - tideline.gold.mask_mmsi — shows only last 3 digits for non-admins
+    - tideline.gold.mask_vessel_name — redacts name for non-admins
+
+  Tenant portfolios:
+    - t-bank-alpha (Alpha Maritime Bank): MMSI 538009901, 353009902
+    - t-insurer-beta (Beta P&I Club): MMSI 538009901
+    - t-regulator-gamma (Gamma Port Authority): MMSI 538009901, 353009902
+
+SQL Warehouse: Serverless Starter Warehouse (d1f26d6260b0c12a)
+  Used for catalog/table creation, then stopped to conserve credits.
+
+GitHub secrets set:
+  - DATABRICKS_HOST: https://dbc-fd69dbcf-e53c.cloud.databricks.com
+  - DATABRICKS_TOKEN: needs manual set (auto mode blocked)

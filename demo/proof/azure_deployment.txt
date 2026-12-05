@@ -1,0 +1,29 @@
+TIDELINE Azure Deployment Proof — 2026-12-05
+=============================================
+
+Resource Group: tdl-prod-rg (northeurope)
+Subscription: 3ee93dc8-c677-4a39-bcb9-a524e1c1ba84
+
+Resources deployed: 39
+  - Container App Environment (Consumption, scale-to-zero)
+  - Container App: tdl-prod-api (quickstart placeholder, HTTPS ingress)
+  - Container App: tdl-prod-web (quickstart placeholder, HTTPS ingress)
+  - PostgreSQL Flexible Server B1ms (RLS enabled)
+  - Storage Account: tdlprodnortheurope (ADLS Gen2, HNS, RBAC-only)
+  - Key Vault: tdlprodnortheuropekv (RBAC authorization)
+  - Event Hubs Namespace (Basic, 1 TU)
+  - Log Analytics Workspace
+  - Application Insights
+  - Budget: $180 cap with kill switch at $170
+  - Managed Identity for Container Apps
+  - RBAC role assignments for managed identity and deployer
+
+API URL: https://tdl-prod-api.salmonbay-7557fbc2.northeurope.azurecontainerapps.io
+Web URL: https://tdl-prod-web.salmonbay-7557fbc2.northeurope.azurecontainerapps.io
+
+OIDC Federation: GitHub Actions -> Entra ID (App ID: 66db7ca1-2dd5-479b-8d53-30bb82c38bd0)
+  - Federated credential for repo:Shaadink/tideline:ref:refs/heads/main
+
+Azure spend: $0.00 (as of 2026-12-05 15:00 UTC)
+Budget hard cap: $180
+Kill switch threshold: $170 (auto-delete via GitHub Actions every 6h)

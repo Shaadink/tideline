@@ -1,0 +1,46 @@
+TIDELINE CI/CD Proof — 2026-12-05
+==================================
+
+GitHub Repository: https://github.com/Shaadink/tideline
+
+GitHub Actions Workflows:
+  1. main.yml — CI on push to main
+     - Lint (ruff check + format)
+     - Type check (mypy --strict)
+     - Test suite (pytest)
+     - Build + push Docker images to ghcr.io
+     - Cosign keyless signing (Sigstore)
+
+  2. deploy-azure.yml — Deploy to Azure Container Apps
+     - Triggered on successful CI or manual dispatch
+     - OIDC login (no stored credentials)
+     - Update Container App revisions
+     - Health check
+
+  3. killswitch.yml — Budget guardian
+     - Runs every 6 hours
+     - Checks Azure spend via Cost Management API
+     - Deletes resource group if spend > $170
+
+  4. nightly-chaos.yml — Chaos proof
+     - Runs s01-s06 scenarios nightly
+     - Uploads proof receipt
+
+  5. databricks.yml — Databricks deploy/destroy
+     - Manual workflow_dispatch
+     - Uses Databricks Asset Bundles
+
+  6. pages.yml — GitHub Pages deployment
+     - Deploys DuckDB-WASM control tower
+     - Copies seed data for offline demo
+
+OIDC Federation:
+  - Entra ID App: 66db7ca1-2dd5-479b-8d53-30bb82c38bd0
+  - Federated credential: repo:Shaadink/tideline:ref:refs/heads/main
+  - No stored Azure credentials in GitHub
+
+Container Security:
+  - Cosign keyless signing via Sigstore OIDC
+  - Non-root user in both Dockerfiles
+  - Health checks on both containers
+  - Security headers in nginx (X-Content-Type-Options, X-Frame-Options, Referrer-Policy)

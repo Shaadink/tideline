@@ -1052,3 +1052,28 @@ Built across multiple sessions. Summary of what was added:
 - Stored PAT reference in Key Vault (pending).
 
 **Next:** Update test proof, DuckDB-WASM control tower, container hardening, proof export.
+
+### Databricks Unity Catalog setup — 5 Dec 2026
+
+- Started Serverless Starter Warehouse, executed SQL via REST API
+- Created `tideline` catalog with 4 schemas: bronze, silver, gold, proof
+- Created 7 tables: bronze.ais_positions, bronze.sanctions_designations, silver.deduped_events,
+  gold.vessel_positions (with row filter + column masks), gold.tenant_portfolios, gold.risk_alerts,
+  proof.chaos_receipts
+- Row filter: `tenant_filter(mmsi)` — restricts by tenant portfolio membership
+- Column masks: `mask_mmsi` (last 3 digits), `mask_vessel_name` (redacted for non-admins)
+- 3 demo tenants seeded: Alpha Maritime Bank, Beta P&I Club, Gamma Port Authority
+- Stopped warehouse after setup to conserve trial credits
+
+### Container hardening — 5 Dec 2026
+
+- API Dockerfile: non-root `tideline` user, PYTHONDONTWRITEBYTECODE, healthcheck
+- Web Dockerfile: non-root user, security headers (X-Content-Type-Options, X-Frame-Options, Referrer-Policy), healthcheck
+
+### Proof bundle export — 5 Dec 2026
+
+- azure_deployment.txt: 39 resources, $0 spent, URLs, OIDC, budget
+- databricks_deployment.txt: notebooks, UC setup, row filters, column masks, tenant portfolios
+- cicd_proof.txt: 6 workflows, OIDC federation, cosign signing, container security
+
+**Next:** Tag v1.0.0, demo recordings, LinkedIn post, Day 12 terraform destroy.

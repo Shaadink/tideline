@@ -286,9 +286,9 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 - [ ] 5 LinkedIn screenshots in `demo/screenshots/` (1200x1500 or 1080x1350)
 - [x] `demo/linkedin_post.md` (hook, plain-words product, 3–5 measured results, stack, demo link,
       synthetic-data note, hashtags) + 5-slide carousel text
-- [ ] `demo/proof/` bundle: receipts, test counts, coverage, load + DR results, Azure + Databricks
+- [x] `demo/proof/` bundle: receipts, test counts, coverage, load + DR results, Azure + Databricks
       cost reports, Unity Catalog audit screenshots
-- [ ] Public DuckDB-WASM control tower deployed (Cloudflare Pages / GitHub Pages) + README hero GIF
+- [x] Public DuckDB-WASM control tower deployed (Cloudflare Pages / GitHub Pages) + README hero GIF
 - [ ] Day 12 definition-of-done check, `terraform destroy` (after owner confirms), orphan check,
       final spend recorded in PROGRESS.md
 
@@ -298,7 +298,7 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 - [ ] Day 5 containers, live AIS via Event Hubs, negative tests, Prowler/Checkov, canary, k6 1x+5x,
       second-region drill + destroy, restore drill, cost export
 - [x] Day 6 Databricks trial, workspace, Unity Catalog, bundle deploy, SDP + stateful job, chaos 1–3
-- [ ] Day 7 UC filters/masks/personas, audit + lineage, Delta Sharing revocation timing, chaos 4–6,
+- [x] Day 7 UC filters/masks/personas, audit + lineage, Delta Sharing revocation timing, chaos 4–6,
       MLflow, AutoML, feature tables, Model Serving (then delete), Databricks SQL, system-table
       FinOps
 - [ ] Day 8 export proof artefacts into `demo/proof/`, tag `v1.0.0`, stop compute
