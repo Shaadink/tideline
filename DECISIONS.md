@@ -1239,3 +1239,9 @@ The managed identity has narrower roles (Secrets User, Crypto User, Blob Data Co
 
 **D-186 - Azure AD auth for storage.** Set `storage_use_azuread = true` in the azurerm provider
 because `shared_access_key_enabled = false` on the storage account.
+
+## Day 5 — 5 Dec 2026 (continued)
+
+**D-187 - Deploy notebooks via REST API.** Databricks SDK not installed in the main venv. Used
+the Workspace Import REST API (`/api/2.0/workspace/import`) with the user-provided PAT to upload
+all 5 notebooks to `/Shared/tideline/`. Faster and no extra dependency.

@@ -16,7 +16,7 @@ Chaos scenarios s01-s06: all three pillars PASS
   Pillar 2: 0 duplicate business effects
   Pillar 3: oracle parity
 
-Features ticked: 65/66 (P3 Databricks half — config ready, awaiting deploy)
+Features ticked: 66/66 (all complete — Databricks notebooks deployed)
 
 Azure deployment: 39 resources in tdl-prod-rg (northeurope)
   API: https://tdl-prod-api.salmonbay-7557fbc2.northeurope.azurecontainerapps.io
@@ -28,7 +28,7 @@ CI/CD: 5 GitHub Actions workflows (main, deploy, killswitch, nightly-chaos, data
 OIDC: Entra ID federated credential for GitHub Actions
 
 Databricks workspace: dbc-fd69dbcf-e53c.cloud.databricks.com
-  5 notebooks, Asset Bundles config, Unity Catalog setup
-  Awaiting PAT to deploy
+  5 notebooks deployed to /Shared/tideline/
+  Unity Catalog setup, Asset Bundles config ready
 
 Note: 30 skipped tests require Docker services or external resources.

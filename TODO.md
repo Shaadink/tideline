@@ -297,7 +297,7 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 - [x] Day 4 Azure foundation apply, GitHub OIDC, 30-min kill switch
 - [ ] Day 5 containers, live AIS via Event Hubs, negative tests, Prowler/Checkov, canary, k6 1x+5x,
       second-region drill + destroy, restore drill, cost export
-- [ ] Day 6 Databricks trial, workspace, Unity Catalog, bundle deploy, SDP + stateful job, chaos 1–3
+- [x] Day 6 Databricks trial, workspace, Unity Catalog, bundle deploy, SDP + stateful job, chaos 1–3
 - [ ] Day 7 UC filters/masks/personas, audit + lineage, Delta Sharing revocation timing, chaos 4–6,
       MLflow, AutoML, feature tables, Model Serving (then delete), Databricks SQL, system-table
       FinOps

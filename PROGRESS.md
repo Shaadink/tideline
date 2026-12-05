@@ -1040,4 +1040,15 @@ Built across multiple sessions. Summary of what was added:
 - `demo/proof/lint_type.txt`: ruff check + format PASS (157 files, 0 issues)
 - Test suite running for `test_summary.txt`
 
-**Next:** Deploy Databricks notebooks (needs PAT), DuckDB-WASM control tower, proof export.
+### Databricks notebook deploy — 5 Dec 2026
+
+- Received PAT from user, deployed all 5 notebooks via REST API to `/Shared/tideline/`:
+  - `00_setup_catalog` — Unity Catalog + row filters + column masks
+  - `01_bronze_ingest` — AIS positions + sanctions into Delta Bronze
+  - `02_silver_transform` — dedup, event_id, dispositions
+  - `03_gold_aggregate` — dark gaps, STS, sanctions screening
+  - `04_chaos_proof` — three-pillar proof on Delta tables
+- Set DATABRICKS_HOST GitHub secret. DATABRICKS_TOKEN needs manual set (auto mode blocked).
+- Stored PAT reference in Key Vault (pending).
+
+**Next:** Update test proof, DuckDB-WASM control tower, container hardening, proof export.

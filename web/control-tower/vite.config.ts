@@ -6,6 +6,7 @@ import react from "@vitejs/plugin-react";
 // In demo mode (DuckDB-WASM), no proxy is used: the data source is a local .duckdb file.
 export default defineConfig({
   plugins: [react()],
+  base: process.env.VITE_BASE_PATH ?? "/tideline/",
   server: {
     port: 5174,
     strictPort: true,
