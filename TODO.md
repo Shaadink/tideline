@@ -279,12 +279,12 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 
 ## Demo & launch tasks (Days 9–12)
 
-- [ ] demo/storyline.md + demo/seed.py (planted tanker: dark -> STS -> draught -> retro sanction)
+- [x] demo/storyline.md + demo/seed.py (planted tanker: dark -> STS -> draught -> retro sanction)
 - [ ] Playwright 3-min video `demo/videos/tideline_demo_3min.webm` (1920x1080, captions)
 - [ ] Short clips: chaos console (kill + recover, 0/0 receipt), tenant switch, sanctions time machine
 - [ ] 60-second cut
 - [ ] 5 LinkedIn screenshots in `demo/screenshots/` (1200x1500 or 1080x1350)
-- [ ] `demo/linkedin_post.md` (hook, plain-words product, 3–5 measured results, stack, demo link,
+- [x] `demo/linkedin_post.md` (hook, plain-words product, 3–5 measured results, stack, demo link,
       synthetic-data note, hashtags) + 5-slide carousel text
 - [ ] `demo/proof/` bundle: receipts, test counts, coverage, load + DR results, Azure + Databricks
       cost reports, Unity Catalog audit screenshots
