@@ -1,0 +1,31 @@
+# Structured Delta Pipeline configuration
+# Maps to the Databricks DLT (Delta Live Tables) pipeline
+
+name: tideline-sdp
+target: tideline
+catalog: tideline
+
+libraries:
+  - notebook:
+      path: ../notebooks/01_bronze_ingest.py
+  - notebook:
+      path: ../notebooks/02_silver_transform.py
+  - notebook:
+      path: ../notebooks/03_gold_aggregate.py
+
+configuration:
+  tideline.label: SYNTHETIC
+  tideline.source: demo_seed
+
+clusters:
+  - label: default
+    autoscale:
+      min_workers: 0
+      max_workers: 1
+    node_type_id: Standard_DS3_v2
+
+continuous: false
+development: true
+
+channel: CURRENT
+edition: ADVANCED

@@ -1,0 +1,80 @@
+bundle:
+  name: tideline
+
+workspace:
+  host: https://dbc-fd69dbcf-e53c.cloud.databricks.com
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      root_path: /Users/${workspace.current_user.userName}/.bundle/${bundle.name}/dev
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Shared/.bundle/${bundle.name}/prod
+
+resources:
+  jobs:
+    tideline_bronze_ingest:
+      name: "[${bundle.target}] TIDELINE Bronze Ingest"
+      schedule:
+        quartz_cron_expression: "0 */5 * * * ?"
+        timezone_id: UTC
+      tasks:
+        - task_key: ingest_ais
+          notebook_task:
+            notebook_path: ./notebooks/01_bronze_ingest.py
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: "Standard_DS3_v2"
+            num_workers: 0
+            spark_conf:
+              spark.master: "local[*]"
+              spark.databricks.delta.preview.enabled: "true"
+
+    tideline_silver_transform:
+      name: "[${bundle.target}] TIDELINE Silver Transform"
+      tasks:
+        - task_key: transform
+          depends_on:
+            - task_key: ingest_ais
+          notebook_task:
+            notebook_path: ./notebooks/02_silver_transform.py
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: "Standard_DS3_v2"
+            num_workers: 0
+            spark_conf:
+              spark.master: "local[*]"
+
+    tideline_gold_aggregate:
+      name: "[${bundle.target}] TIDELINE Gold Aggregate"
+      tasks:
+        - task_key: aggregate
+          notebook_task:
+            notebook_path: ./notebooks/03_gold_aggregate.py
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: "Standard_DS3_v2"
+            num_workers: 0
+            spark_conf:
+              spark.master: "local[*]"
+
+    tideline_chaos_proof:
+      name: "[${bundle.target}] TIDELINE Chaos Proof"
+      tasks:
+        - task_key: chaos_run
+          notebook_task:
+            notebook_path: ./notebooks/04_chaos_proof.py
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: "Standard_DS3_v2"
+            num_workers: 0
+            spark_conf:
+              spark.master: "local[*]"
+
+include:
+  - ./resources/*.yml

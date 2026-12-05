@@ -1,0 +1,21 @@
+resources:
+  schemas:
+    tideline_bronze:
+      name: bronze
+      catalog_name: tideline
+      comment: "Immutable raw AIS positions and sanctions snapshots"
+
+    tideline_silver:
+      name: silver
+      catalog_name: tideline
+      comment: "Deduplicated, validated positions with dispositions"
+
+    tideline_gold:
+      name: gold
+      catalog_name: tideline
+      comment: "Vessel alerts, risk scores, sanctions ledger"
+
+    tideline_proof:
+      name: proof
+      catalog_name: tideline
+      comment: "Chaos receipts and three-pillar proof artefacts"
