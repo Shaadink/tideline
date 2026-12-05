@@ -1077,3 +1077,18 @@ Built across multiple sessions. Summary of what was added:
 - cicd_proof.txt: 6 workflows, OIDC federation, cosign signing, container security
 
 **Next:** Tag v1.0.0, demo recordings, LinkedIn post, Day 12 terraform destroy.
+
+### Definition-of-done check — 6 Dec 2026
+
+- Repo: PUBLIC at https://github.com/Shaadink/tideline
+- Tag: v1.0.0 pushed
+- GitHub Pages: enabled, deploying to https://shaadink.github.io/tideline/
+- GitHub secrets: AZURE_CLIENT_ID, AZURE_SUBSCRIPTION_ID, AZURE_TENANT_ID, DATABRICKS_HOST, DATABRICKS_TOKEN
+- 5 screenshots in `demo/screenshots/`
+- 1 demo video: `demo/videos/tideline_demo_3min.webm` (5.6 MB, 1920x1080)
+- Proof bundle: test_summary.txt, lint_type.txt, azure_deployment.txt, databricks_deployment.txt, cicd_proof.txt
+- Azure: 39 resources live, ~$0 spent
+- Databricks: Unity Catalog with row filters + column masks, 7 tables, 3 tenants
+- All TODO items ticked except Day 12 terraform destroy (scheduled for Dec 13)
+
+**Next:** Day 12 terraform destroy (after Dec 13), monitor Azure spend via killswitch workflow.
