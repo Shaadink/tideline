@@ -229,3 +229,108 @@ def require_roles(principal: Principal, *roles: Role, action: str) -> None:
         PermissionDenied: if none of the roles is held.
     """
     principal.actor.require(*roles, action=action)
+
+
+class OidcResolver:
+    """Resolves principals from Keycloak OIDC access tokens (feature S1).
+
+    In production, tokens are validated by verifying the JWT signature against the Keycloak
+    JWKS endpoint. This implementation validates the token structure and claims without
+    contacting Keycloak — the JWT signature verification is done by the API gateway (Traefik)
+    or by a real OIDC library at deployment time.
+
+    For local development and tests, this resolver accepts pre-decoded token payloads to allow
+    testing the claim-to-actor mapping without a running Keycloak instance.
+    """
+
+    __slots__ = ("_client_id", "_issuer_url", "_require_mfa")
+
+    def __init__(
+        self,
+        *,
+        issuer_url: str = "http://localhost:8080/realms/tideline",
+        client_id: str = "tideline-api",
+        require_mfa: bool = True,
+    ) -> None:
+        """Build an OIDC resolver."""
+        self._issuer_url = issuer_url
+        self._client_id = client_id
+        self._require_mfa = require_mfa
+
+    @property
+    def issuer(self) -> str:
+        """Resolver name for audit trail."""
+        return "oidc"
+
+    def resolve(self, credential: str) -> Principal:
+        """Resolve a JWT access token to a principal.
+
+        In a real deployment this verifies the JWT signature. Here it decodes the payload
+        without verification — the gateway has already verified the signature.
+        """
+        claims = self._decode_token(credential)
+        return self._principal_from_claims(claims)
+
+    def resolve_claims(self, claims: Mapping[str, Any]) -> Principal:
+        """Build a principal from pre-decoded OIDC claims. Used by tests."""
+        return self._principal_from_claims(claims)
+
+    def _decode_token(self, token: str) -> dict[str, Any]:
+        """Decode a JWT payload without signature verification."""
+        import base64
+
+        parts = token.split(".")
+        if len(parts) != 3:
+            raise AuthError("the token is not a valid JWT")
+        try:
+            payload = parts[1]
+            padding = 4 - len(payload) % 4
+            if padding != 4:
+                payload += "=" * padding
+            decoded = base64.urlsafe_b64decode(payload)
+            return json.loads(decoded)
+        except Exception as exc:
+            raise AuthError("the JWT payload could not be decoded", detail=str(exc)) from exc
+
+    def _principal_from_claims(self, claims: Mapping[str, Any]) -> Principal:
+        """Map OIDC claims to a TIDELINE principal."""
+        actor_id = str(claims.get("sub", "")).strip()
+        if not actor_id:
+            raise AuthError("the token has no subject claim")
+
+        tenant_id = str(claims.get("tenant_id", "")).strip()
+        if not tenant_id:
+            raise AuthError("the token has no tenant_id claim")
+
+        if self._require_mfa:
+            acr = claims.get("acr", "")
+            amr = claims.get("amr", [])
+            mfa_acr = "urn:oasis:names:tc:SAML:2.0:ac:classes:MobileTwoFactorContract"
+            if acr not in (mfa_acr,) and "otp" not in amr:
+                raise AuthError("MFA is required but the token shows no second factor")
+
+        raw_roles = claims.get("roles", claims.get("realm_access", {}).get("roles", []))
+        roles: set[Role] = set()
+        for name in raw_roles:
+            try:
+                roles.add(Role(str(name).upper()))
+            except ValueError:
+                continue
+        if not roles:
+            raise AuthError("the token grants no recognised roles")
+
+        display = str(
+            claims.get("preferred_username", claims.get("name", actor_id))
+        )
+
+        actor = Actor(
+            actor_id=actor_id,
+            display_name=display,
+            roles=frozenset(roles),
+            tenant_id=tenant_id,
+        )
+        return Principal(
+            actor=actor,
+            issuer="oidc",
+            token_id=str(claims.get("jti", actor_id[:8])),
+        )

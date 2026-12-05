@@ -1,0 +1,127 @@
+{
+  "realm": "tideline",
+  "enabled": true,
+  "displayName": "TIDELINE",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "failureFactor": 5,
+  "passwordPolicy": "length(12) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA256",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      { "name": "ANALYST", "description": "Can screen, create cases, propose dispositions" },
+      { "name": "APPROVER", "description": "Can approve or reject proposed dispositions" },
+      { "name": "COMPLIANCE", "description": "Can view all cases, generate evidence packs" },
+      { "name": "OBSERVER", "description": "Read-only access to screening results and cases" },
+      { "name": "ADMIN", "description": "Full access including tenant management" }
+    ]
+  },
+  "requiredActions": [
+    "CONFIGURE_TOTP",
+    "UPDATE_PASSWORD"
+  ],
+  "defaultRequiredActions": [
+    "CONFIGURE_TOTP"
+  ],
+  "clients": [
+    {
+      "clientId": "tideline-api",
+      "name": "TIDELINE API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "redirectUris": ["https://tideline.local/*", "http://localhost:3000/*"],
+      "webOrigins": ["https://tideline.local", "http://localhost:3000"],
+      "defaultClientScopes": ["openid", "profile", "email", "roles"],
+      "protocolMappers": [
+        {
+          "name": "realm-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "tenant-id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "claim.name": "tenant_id",
+            "user.attribute": "tenant_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "tideline-web",
+      "name": "TIDELINE Web UI",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["https://tideline.local/*", "http://localhost:5173/*"],
+      "webOrigins": ["https://tideline.local", "http://localhost:5173"],
+      "defaultClientScopes": ["openid", "profile", "email", "roles"]
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "tideline-api",
+      "roles": ["ANALYST", "APPROVER", "COMPLIANCE", "OBSERVER", "ADMIN"]
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "tideline-browser",
+      "description": "Browser flow with mandatory TOTP",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "requirement": "ALTERNATIVE",
+          "priority": 10
+        },
+        {
+          "authenticator": "auth-username-password-form",
+          "requirement": "REQUIRED",
+          "priority": 20
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "requirement": "REQUIRED",
+          "priority": 30
+        }
+      ]
+    }
+  ],
+  "browserFlow": "tideline-browser"
+}
