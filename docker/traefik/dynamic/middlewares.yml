@@ -1,0 +1,37 @@
+# Traefik dynamic configuration: middlewares for TIDELINE (feature A1).
+
+http:
+  middlewares:
+    # Rate limiting at the gateway level (defence in depth; app-level limiter is authoritative).
+    tideline-ratelimit:
+      rateLimit:
+        average: 100
+        burst: 50
+        period: 1m
+
+    # Security headers.
+    tideline-headers:
+      headers:
+        browserXssFilter: true
+        contentTypeNosniff: true
+        frameDeny: true
+        stsIncludeSubdomains: true
+        stsPreload: true
+        stsSeconds: 31536000
+        customResponseHeaders:
+          X-Content-Type-Options: nosniff
+          X-Frame-Options: DENY
+          Referrer-Policy: strict-origin-when-cross-origin
+          Permissions-Policy: "camera=(), microphone=(), geolocation=()"
+
+    # Coraza WAF with OWASP CRS (feature S2). Loaded via the Coraza Traefik plugin.
+    # The plugin is configured in compose as a Traefik CLI arg.
+    tideline-waf:
+      plugin:
+        coraza:
+          directives: |
+            Include @coraza.conf-recommended
+            Include @crs-setup.conf.example
+            Include @owasp_crs/*.conf
+            SecRuleEngine On
+            SecRule REQUEST_URI "@rx ^/healthz" "id:1000,phase:1,pass,nolog,ctl:ruleEngine=Off"
