@@ -1,0 +1,48 @@
+# TIDELINE chaos scenario s09 - rule version upgrade.
+#
+# SYNTHETIC: every hull, name and IMO below is invented. No real vessel is described.
+#
+# Replays the same traffic with rule_version N+1. Old alerts remain as versioned
+# entries; new rules may produce additional or different alerts.
+scenario: s09
+title: Rule version upgrade
+description: >
+  Replay with rule_version N+1. Old alerts kept as historical versions; new alerts
+  may differ. Proves backward compatibility and versioned alert identity.
+seed: 20261209
+start_iso: "2026-12-02T05:00:00Z"
+batch_size: 30
+proves:
+  - old alerts are preserved with original rule_version
+  - new alerts carry the updated rule_version
+  - alert_id includes rule_version in the hash
+  - diff report shows changes between versions
+
+tenants:
+  - tenant_id: alpha-bank
+    display_name: Alpha Trade Bank (SYNTHETIC)
+    kind: BANK
+
+vessels:
+  - mmsi: 219000901
+    name: RULE UPGRADE TEST
+    imo: 9901231
+    call_sign: OXR1
+    flag: DNK
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 55.6
+    lon: 12.5
+    course_deg: 180.0
+    speed_knots: 10.0
+    draught: 9.0
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 60
+
+faults:
+  - type: rule_upgrade
+    at_minute: 30
+    new_rule_version: 2

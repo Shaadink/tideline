@@ -1,0 +1,51 @@
+# TIDELINE chaos scenario s10 - key revocation and tenant exit.
+#
+# SYNTHETIC: every hull, name and IMO below is invented. No real vessel is described.
+#
+# Tenant's encryption key is revoked (crypto-shred). All shares are revoked.
+# Audit evidence is generated before key destruction.
+scenario: s10
+title: Key revocation and tenant exit
+description: >
+  A tenant exits: DEK is destroyed, shares are revoked, encrypted data becomes
+  unreadable. Proves crypto-shred works and the audit trail records everything.
+seed: 20261210
+start_iso: "2026-12-02T06:00:00Z"
+batch_size: 20
+proves:
+  - encrypted data is unreadable after key destruction
+  - all shares for the tenant are revoked
+  - audit log records the shred event
+  - other tenants are unaffected
+
+tenants:
+  - tenant_id: exiting-tenant
+    display_name: Exiting Corp (SYNTHETIC)
+    kind: BANK
+  - tenant_id: remaining-tenant
+    display_name: Remaining Ltd (SYNTHETIC)
+    kind: INSURER
+
+vessels:
+  - mmsi: 219001001
+    name: EXIT TEST
+    imo: 9101231
+    call_sign: OXE1
+    flag: DNK
+    ship_type: 80
+    tenant: exiting-tenant
+    lat: 55.6
+    lon: 12.5
+    course_deg: 180.0
+    speed_knots: 10.0
+    draught: 9.0
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 30
+
+faults:
+  - type: key_revocation
+    at_minute: 30
+    tenant_id: exiting-tenant

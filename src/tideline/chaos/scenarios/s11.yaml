@@ -1,0 +1,83 @@
+# TIDELINE chaos scenario s11 - load surge 5x.
+#
+# SYNTHETIC: every hull, name and IMO below is invented. No real vessel is described.
+#
+# Replays at 5x the normal rate. The deferred lane absorbs excess load.
+# SLO metrics are read out to prove the system stays within bounds.
+scenario: s11
+title: Load surge 5x
+description: >
+  Traffic arrives at 5x the normal rate. The deferred lane absorbs what the HOT lane
+  cannot process within the latency watermark. Proves the pipeline degrades gracefully.
+seed: 20261211
+start_iso: "2026-12-02T07:00:00Z"
+batch_size: 200
+proves:
+  - no data is lost during the surge
+  - deferred lane picks up excess deliveries
+  - HOT lane latency stays within SLO during steady state
+  - the oracle agrees on every delivery
+
+tenants:
+  - tenant_id: alpha-bank
+    display_name: Alpha Trade Bank (SYNTHETIC)
+    kind: BANK
+
+vessels:
+  - mmsi: 219001101
+    name: SURGE TEST A
+    imo: 9111231
+    call_sign: OXS1
+    flag: DNK
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 55.6
+    lon: 12.5
+    course_deg: 180.0
+    speed_knots: 10.0
+    draught: 9.0
+    step_seconds: 12
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 60
+
+  - mmsi: 219001102
+    name: SURGE TEST B
+    imo: 9112342
+    call_sign: OXS2
+    flag: DNK
+    ship_type: 70
+    tenant: alpha-bank
+    lat: 55.4
+    lon: 12.9
+    course_deg: 15.0
+    speed_knots: 8.0
+    draught: 7.0
+    step_seconds: 12
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 60
+
+  - mmsi: 538001103
+    name: SURGE TEST C
+    imo: 9113453
+    call_sign: V7S3
+    flag: MHL
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 56.0
+    lon: 3.0
+    course_deg: 90.0
+    speed_knots: 12.0
+    draught: 11.0
+    step_seconds: 12
+    dark_gap_threshold_hours: 4.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 60
+
+faults:
+  - type: load_multiplier
+    factor: 5

@@ -1,0 +1,67 @@
+# TIDELINE chaos scenario s06 - cross-tenant leakage probe.
+#
+# SYNTHETIC: every hull, name and IMO below is invented. No real vessel is described.
+#
+# Two tenants share the same pipeline. Scenario verifies that tenant A's data never
+# appears in tenant B's query results, even under concurrent ingestion.
+scenario: s06
+title: Cross-tenant leakage probe
+description: >
+  Two tenants ingest simultaneously. Proves that RLS and tenant scoping prevent
+  any data from leaking between tenants. Each tenant's query returns only its own
+  vessels, and the oracle verifies row ownership.
+seed: 20261206
+start_iso: "2026-12-02T02:00:00Z"
+batch_size: 20
+proves:
+  - tenant A sees only its own vessels
+  - tenant B sees only its own vessels
+  - no cross-tenant rows in Bronze
+  - the oracle agrees on tenant ownership
+
+tenants:
+  - tenant_id: alpha-bank
+    display_name: Alpha Trade Bank (SYNTHETIC)
+    kind: BANK
+  - tenant_id: northsea-mutual
+    display_name: North Sea Mutual P&I (SYNTHETIC)
+    kind: INSURER
+
+vessels:
+  - mmsi: 219000601
+    name: TENANT A CARGO
+    imo: 9601231
+    call_sign: OXA1
+    flag: DNK
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 55.6
+    lon: 12.5
+    course_deg: 180.0
+    speed_knots: 10.0
+    draught: 9.0
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 60
+
+  - mmsi: 538000602
+    name: TENANT B TANKER
+    imo: 9602342
+    call_sign: V7B2
+    flag: MHL
+    ship_type: 80
+    tenant: northsea-mutual
+    lat: 56.0
+    lon: 3.0
+    course_deg: 90.0
+    speed_knots: 12.0
+    draught: 11.0
+    step_seconds: 60
+    dark_gap_threshold_hours: 4.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 60
+
+faults: []

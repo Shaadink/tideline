@@ -1,0 +1,50 @@
+# TIDELINE chaos scenario s07 - regional failover drill.
+#
+# SYNTHETIC: every hull, name and IMO below is invented. No real vessel is described.
+#
+# Simulates primary region failure. The pipeline must continue processing on the
+# secondary stack with no data loss and no duplicate effects.
+scenario: s07
+title: Regional failover drill
+description: >
+  Primary region goes down after 30 minutes. Pipeline switches to secondary stack.
+  Proves that failover produces no data loss and no duplicates when replayed.
+seed: 20261207
+start_iso: "2026-12-02T03:00:00Z"
+batch_size: 30
+proves:
+  - all deliveries before failover are accounted
+  - no duplicate effects after failover
+  - the oracle agrees post-failover
+  - recovery time is under the SLO
+
+tenants:
+  - tenant_id: alpha-bank
+    display_name: Alpha Trade Bank (SYNTHETIC)
+    kind: BANK
+
+vessels:
+  - mmsi: 219000701
+    name: FAILOVER TEST
+    imo: 9701231
+    call_sign: OXF1
+    flag: DNK
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 55.5
+    lon: 12.5
+    course_deg: 180.0
+    speed_knots: 8.0
+    draught: 9.0
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 30
+      - behaviour: UNDERWAY
+        minutes: 30
+
+faults:
+  - type: region_failure
+    at_minute: 30
+    duration_minutes: 5

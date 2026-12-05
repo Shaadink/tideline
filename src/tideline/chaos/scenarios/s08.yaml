@@ -1,0 +1,51 @@
+# TIDELINE chaos scenario s08 - provider outage (feed stops).
+#
+# SYNTHETIC: every hull, name and IMO below is invented. No real vessel is described.
+#
+# The AIS feed stops for 90 minutes. The pipeline must not emit false dark-gap alerts
+# and must show a coverage degradation banner.
+scenario: s08
+title: Provider outage — no false dark gaps
+description: >
+  AIS feed stops completely for 90 minutes. Proves the pipeline distinguishes a feed
+  outage from a vessel going dark. No false dark-gap alerts; coverage banner shown.
+seed: 20261208
+start_iso: "2026-12-02T04:00:00Z"
+batch_size: 30
+proves:
+  - no dark-gap alerts during the outage window
+  - coverage metric drops to zero during outage
+  - normal operation resumes after feed recovery
+  - the oracle agrees on the gap
+
+tenants:
+  - tenant_id: alpha-bank
+    display_name: Alpha Trade Bank (SYNTHETIC)
+    kind: BANK
+
+vessels:
+  - mmsi: 219000801
+    name: OUTAGE WITNESS
+    imo: 9801231
+    call_sign: OXO1
+    flag: DNK
+    ship_type: 80
+    tenant: alpha-bank
+    lat: 55.6
+    lon: 12.5
+    course_deg: 180.0
+    speed_knots: 10.0
+    draught: 9.0
+    step_seconds: 60
+    dark_gap_threshold_hours: 2.0
+    segments:
+      - behaviour: UNDERWAY
+        minutes: 30
+      - behaviour: UNDERWAY
+        minutes: 30
+
+faults:
+  - type: feed_outage
+    at_minute: 30
+    duration_minutes: 90
+    source: digitraffic
