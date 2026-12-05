@@ -34,6 +34,7 @@ jobs:
     permissions:
       packages: write
       contents: read
+      id-token: write
     strategy:
       matrix:
         include:
@@ -58,3 +59,8 @@ jobs:
           tags: |
             ${{ matrix.image }}:${{ github.sha }}
             ${{ matrix.image }}:latest
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign container image
+        run: cosign sign --yes ${{ matrix.image }}:${{ github.sha }}
+        env:
+          COSIGN_EXPERIMENTAL: "1"

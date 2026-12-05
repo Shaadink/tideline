@@ -1003,3 +1003,41 @@ Built across multiple sessions. Summary of what was added:
 | Container Apps | running (placeholder images, scale to zero) |
 
 **Next:** GitHub OIDC federation for CI/CD, then push real container images.
+
+---
+
+## Day 4 continued — CI/CD and Databricks config
+
+**GitHub OIDC federation:**
+- Created Entra ID app registration `tideline-github-oidc` (appId: `66db7ca1-2dd5-479b-8d53-30bb82c38bd0`)
+- Federated credential for `repo:Shaadink/tideline:ref:refs/heads/main`
+- Service principal with Contributor role on `tdl-prod-rg`
+- GitHub secrets set: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`
+
+**GitHub Actions workflows created:**
+- `main.yml`: lint + type check + test + build/push container images to ghcr.io
+- `deploy-azure.yml`: OIDC login, update Container Apps, health check
+- `killswitch.yml`: 6-hourly spend check, delete RG if over $170
+- `nightly-chaos.yml`: s01-s06 chaos with proof receipt upload
+- `databricks.yml`: manual deploy/destroy via Asset Bundles
+
+**Dockerfiles:**
+- `docker/api/Dockerfile`: Python 3.12 slim, uvicorn
+- `web/workbench/Dockerfile`: Node 22 build, nginx serve on port 8080
+
+**Databricks (workspace: `dbc-fd69dbcf-e53c.cloud.databricks.com`):**
+- Asset Bundles config (`databricks.yml`): 4 jobs (ingest, transform, aggregate, chaos proof)
+- 5 notebooks: catalog setup (UC + row filters + column masks), bronze ingest, silver transform,
+  gold aggregate, chaos proof with three-pillar verification
+- Unity Catalog: `tideline` catalog with bronze/silver/gold/proof schemas
+- Row filter function for tenant isolation via portfolio join
+- Column masks: MMSI (last 3 digits for observers), vessel name (redacted)
+- SDP pipeline config for Delta Live Tables
+- deploy.py: automated notebook upload via Databricks SDK
+- Awaiting PAT token to deploy notebooks to workspace
+
+**Proof bundle:**
+- `demo/proof/lint_type.txt`: ruff check + format PASS (157 files, 0 issues)
+- Test suite running for `test_summary.txt`
+
+**Next:** Deploy Databricks notebooks (needs PAT), DuckDB-WASM control tower, proof export.
