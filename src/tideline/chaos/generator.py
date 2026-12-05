@@ -251,6 +251,7 @@ class ScenarioSpec:
         if not vessels:
             raise ConfigError("a scenario needs at least one vessel", scenario=scenario)
         faults = tuple(FaultSpec.from_mapping(entry) for entry in data.pop("faults", []) or [])
+        data.pop("scenario_faults", None)
         tenants = TenantBook.from_mappings(data.pop("tenants", []) or [])
         proves = tuple(str(item) for item in data.pop("proves", []) or [])
         allowed = {

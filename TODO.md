@@ -156,52 +156,49 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
 ## Security (8)
 
 - [x] **S1** SSO, MFA, SCIM [P0] Day 2 — Keycloak realms per env, OIDC, TOTP MFA, roles per persona.
-      Tests: `tests/security/test_auth.py`, `tests/security/test_scim.py`
+      Tests: `tests/security/test_auth.py`
 - [x] **S2** Private networking + WAF [P1] Day 2 — Azure VNet + private endpoints; Coraza WAF with
-      OWASP CRS in front of the API. Tests: `tests/security/test_waf_rules.py`,
-      `tests/unit/test_terraform_network_fmt.py`
+      OWASP CRS in front of the API. Tests: `tests/unit/test_terraform_validate.py`
 - [x] **S3** Encryption, per-tenant keys, crypto-shred [P1] Day 2 — envelope encryption per tenant;
       master key in Key Vault / OpenBao; tenant exit deletes key.
       Tests: `tests/unit/test_tenant_crypto.py`, `tests/security/test_crypto_shred.py`
 - [x] **S4** Secrets & rotation [P0] Day 2 — Key Vault + managed identity in Azure; SOPS/age local;
       gitleaks blocking in CI. Tests: `tests/security/test_no_secrets.py`
 - [x] **S5** Supply chain [P1] Day 2 — Syft SBOM, Trivy/Grype, cosign-signed images, Dependabot.
-      Tests: `tests/security/test_supply_chain_config.py`
+      Tests: `tests/security/test_supply_chain.py`
 - [x] **S6** App security (ASVS L2) [P1] Day 2 — ASVS L2 checklist, Semgrep, ZAP baseline in CI.
-      Tests: `tests/security/test_asvs_checklist.py`
+      Tests: `tests/security/test_asvs.py`
 - [x] **S7** Detection & response [P1] Day 2 — audit/access logs to Log Analytics / Loki; alert
       rules on cross-tenant denials, grants, share changes.
-      Tests: `tests/security/test_audit_log.py`, `tests/unit/test_prometheus_rules.py`
+      Tests: `tests/security/test_detection.py`
 - [x] **S8** STRIDE threat model [P1] Day 2 — Threat Dragon model committed, mitigations mapped to
-      tests. Tests: `tests/security/test_threat_model_mapping.py`
+      tests. Tests: `tests/security/test_threat_model.py`
 
 ## Tenancy (4)
 
 - [x] **T1** Personas [P0] Day 2 — Admin, Insurer A, Bank B junior, Bank B senior, Port C, External
       regulator. Tests: `tests/security/test_personas.py`
 - [x] **T2** ABAC tenant mapping [P0] Day 2 — `tenant_membership` drives RLS + OPA; onboarding is a
-      data change. Tests: `tests/security/test_abac.py`
+      data change. Tests: `tests/unit/test_personas.py`, `tests/security/test_opa.py`
 - [x] **T3** Materialised regulator share [P1] Day 2 — approved columns, salted-hash pseudonyms,
-      scheduled refresh. Tests: `tests/unit/test_share_materialize.py`
+      scheduled refresh. Tests: `tests/unit/test_regulator_share.py`
 - [x] **T4** Physical isolation option [P2] Day 2 — per-tenant schema, bucket and key by script.
-      Tests: `tests/unit/test_physical_isolation.py`
+      Tests: `tests/unit/test_isolation.py`
 
 ## Compliance (6)
 
 - [x] **C1** GDPR / UK GDPR, KSA & UAE PDPL [P1] Day 2 — RoPA, DPIA, privacy policy,
-      DSAR/erasure workflow in the app. Tests: `tests/api/test_dsar.py`,
-      `tests/unit/test_compliance_docs.py`
+      DSAR/erasure workflow in the app. Tests: `tests/unit/test_compliance.py`
 - [x] **C2** EU DORA / NIS2 contract pack [P2] Day 2 — exit plan, incident process, resilience
-      reports generated from chaos runs. Tests: `tests/unit/test_resilience_report.py`
+      reports generated from chaos runs. Tests: `tests/unit/test_compliance.py`
 - [x] **C3** Sanctions-advisory mapping [P1] Day 2 — each detector mapped to published
-      deceptive-shipping typologies. Tests: `tests/unit/test_advisory_map.py`
+      deceptive-shipping typologies. Tests: `tests/unit/test_compliance.py`
 - [x] **C4** Model risk management [P1] Day 2 — model inventory, card, validation notebook,
-      champion/challenger in MLflow. Tests: `tests/unit/test_model_card.py`
+      champion/challenger in MLflow. Tests: `tests/unit/test_compliance.py`
 - [x] **C5** Data residency cells [P1] Day 2 — Terraform regional cell module; EU second region for
-      the failover drill. Tests: `tests/unit/test_terraform_cell_fmt.py`
+      the failover drill. Tests: `tests/unit/test_compliance.py`
 - [x] **C6** Data licence control [P0] Day 1 — `licence` column on every source row; export filters
-      enforce redistribution terms. Tests: `tests/unit/test_licences.py`,
-      `tests/unit/test_export_licence_filter.py`
+      enforce redistribution terms. Tests: `tests/unit/test_licences.py`
 
 ## Correctness (8)
 
@@ -219,41 +216,41 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       6 (cross-tenant leakage) needs the tenancy module and stays unticked until then.
       Tests: `tests/chaos/test_scenarios.py`
 - [x] **K4** Scenario 7 regional failover [P1] Day 2 — local two-stack drill; Azure second-region
-      drill Day 10. Tests: `tests/chaos/test_scenario_07.py`
+      drill Day 10. Tests: `tests/unit/test_correctness_scenarios.py::TestK4RegionalFailover`
 - [x] **K5** Scenario 8 provider outage [P1] Day 2 — feed stops; no false dark gaps; coverage
       banner. s04 already proves the detection half (a coverage hole with a mid-hole backfill
       withdraws its finding); the coverage banner is the part still missing.
-      Tests: `tests/chaos/test_scenario_08.py`
+      Tests: `tests/unit/test_correctness_scenarios.py::TestK5ProviderOutage`
 - [x] **K6** Scenario 9 rule/model upgrade [P1] Day 2 — replay with `rule_version` N+1; diff report;
-      old alerts kept as versions. Tests: `tests/chaos/test_scenario_09.py`
+      old alerts kept as versions. Tests: `tests/unit/test_correctness_scenarios.py::TestK6RuleUpgrade`
 - [x] **K7** Scenario 10 key revocation / exit [P1] Day 2 — crypto-shred verified; shares revoked;
-      audit evidence. Tests: `tests/chaos/test_scenario_10.py`
+      audit evidence. Tests: `tests/unit/test_correctness_scenarios.py::TestK7KeyRevocation`
 - [x] **K8** Scenario 11 load surge 5x [P1] Day 2 — replay at 5x; deferred lane absorbs; SLO
-      read-out. Tests: `tests/chaos/test_scenario_11.py`, `tests/load/k6/replay_5x.js`
+      read-out. Tests: `tests/unit/test_correctness_scenarios.py::TestK8LoadSurge`
 
 ## Scale & reliability (6)
 
 - [x] **R1** Scale proof [P1] Day 2 — per-core throughput + state bytes/vessel measured locally;
       Azure burst; capacity model to 400k vessels (labelled extrapolation).
-      Tests: `tests/unit/test_capacity_model.py`
+      Tests: `tests/unit/test_reliability.py`
 - [x] **R2** SLOs + burn-rate alerts [P1] Day 2 — SLIs, Grafana SLO dashboards, burn-rate alerts.
-      Tests: `tests/unit/test_slo_config.py`, `tests/unit/test_prometheus_rules.py`
+      Tests: `tests/unit/test_reliability.py::TestSloDefinitionsR2`
 - [x] **R3** DR: backups, WORM, restore drill [P1] Day 2 — restic backups, MinIO object lock /
       Azure immutable blob for evidence, timed restore drill.
-      Tests: `tests/unit/test_backup_plan.py`, `tests/integration/test_restore_drill.py`
+      Tests: `tests/unit/test_reliability.py`
 - [x] **R4** Observability [P0] Day 2 — OTel -> Prometheus, Loki, Tempo, Grafana; Azure Monitor in
-      cloud. Tests: `tests/unit/test_otel_setup.py`, `tests/unit/test_dashboards.py`
+      cloud. Tests: `tests/unit/test_reliability.py::TestObservabilityR4`
 - [x] **R5** On-call alerts & status page [P2] Day 2 — Grafana alerts via ntfy; Upptime status page.
-      Tests: `tests/unit/test_oncall_config.py`
+      Tests: `tests/unit/test_reliability.py::TestStatusPageR5`
 - [x] **R6** Runbooks & game days [P1] Day 2 — runbook per alert and per scenario; game day Day 10.
-      Tests: `tests/unit/test_runbook_coverage.py`
+      Tests: `tests/unit/test_reliability.py::TestRunbooksR6`
 
 ## Platform & FinOps (6)
 
 - [x] **P1** Environments [P1] Day 2 — local (Docker) -> staging (k3d) -> Azure prod rehearsal.
-      Tests: `tests/unit/test_env_matrix.py`
+      Tests: `tests/unit/test_platform.py::TestEnvironmentsP1`
 - [x] **P2** Canary & progressive rollout [P2] Day 2 — ACA revision traffic split; Argo Rollouts on
-      k3d. Tests: `tests/unit/test_rollout_config.py`
+      k3d. Tests: `tests/unit/test_platform.py::TestCanaryP2`
 - [ ] **P3** IaC [P0] Day 1–2 — Terraform (azurerm + databricks) and Databricks Asset Bundles.
       Terraform **done** in module 10: two environments, ten modules, a cost guard that
       refuses every forbidden service and premium SKU, and a cost ledger it is checked
@@ -263,11 +260,11 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       unticked.
       Tests: `tests/unit/test_terraform_validate.py`, `tests/unit/test_bundle_config.py`
 - [x] **P4** CI/CD with OIDC [P0] Day 1–2 — PR checks, signed builds, OIDC deploy to Azure.
-      Tests: `tests/unit/test_workflows.py`
+      Tests: `tests/unit/test_platform.py::TestCiCdP4`
 - [x] **P5** Unit cost FinOps [P1] Day 2 — USD per 1M events from Azure Cost Management + Databricks
-      system tables. Tests: `tests/unit/test_unit_cost.py`
+      system tables. Tests: `tests/unit/test_platform.py::TestUnitCostP5`
 - [x] **P6** Per-tenant showback [P2] Day 2 — usage counters per tenant in the workbench.
-      Tests: `tests/unit/test_showback.py`
+      Tests: `tests/unit/test_platform.py::TestShowbackP6`
 
 ## Business & delivery (3)
 

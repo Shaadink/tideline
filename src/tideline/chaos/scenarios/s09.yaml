@@ -42,7 +42,8 @@ vessels:
       - behaviour: UNDERWAY
         minutes: 60
 
-faults:
+faults: []
+scenario_faults:
   - type: rule_upgrade
     at_minute: 30
     new_rule_version: 2

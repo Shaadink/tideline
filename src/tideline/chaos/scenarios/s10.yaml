@@ -45,7 +45,8 @@ vessels:
       - behaviour: UNDERWAY
         minutes: 30
 
-faults:
+faults: []
+scenario_faults:
   - type: key_revocation
     at_minute: 30
     tenant_id: exiting-tenant

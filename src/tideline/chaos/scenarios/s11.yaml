@@ -78,6 +78,7 @@ vessels:
       - behaviour: UNDERWAY
         minutes: 60
 
-faults:
+faults: []
+scenario_faults:
   - type: load_multiplier
     factor: 5

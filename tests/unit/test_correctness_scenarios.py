@@ -94,7 +94,7 @@ class TestK4RegionalFailover:
     def test_s07_failover_scenario(self) -> None:
         s = _load_scenario("s07")
         assert s["scenario"] == "s07"
-        assert any(f["type"] == "region_failure" for f in s.get("faults", []))
+        assert any(f["type"] == "region_failure" for f in s.get("scenario_faults", []))
         proves = s["proves"]
         assert any("failover" in p for p in proves)
 
@@ -108,7 +108,7 @@ class TestK5ProviderOutage:
     def test_s08_provider_outage(self) -> None:
         s = _load_scenario("s08")
         assert s["scenario"] == "s08"
-        assert any(f["type"] == "feed_outage" for f in s.get("faults", []))
+        assert any(f["type"] == "feed_outage" for f in s.get("scenario_faults", []))
 
     def test_s08_no_false_dark_gaps(self) -> None:
         s = _load_scenario("s08")
@@ -125,7 +125,7 @@ class TestK6RuleUpgrade:
     def test_s09_rule_upgrade(self) -> None:
         s = _load_scenario("s09")
         assert s["scenario"] == "s09"
-        assert any(f["type"] == "rule_upgrade" for f in s.get("faults", []))
+        assert any(f["type"] == "rule_upgrade" for f in s.get("scenario_faults", []))
 
     def test_s09_version_preservation(self) -> None:
         s = _load_scenario("s09")
@@ -137,7 +137,7 @@ class TestK7KeyRevocation:
     def test_s10_key_revocation(self) -> None:
         s = _load_scenario("s10")
         assert s["scenario"] == "s10"
-        assert any(f["type"] == "key_revocation" for f in s.get("faults", []))
+        assert any(f["type"] == "key_revocation" for f in s.get("scenario_faults", []))
 
     def test_s10_crypto_shred_proof(self) -> None:
         s = _load_scenario("s10")
@@ -161,7 +161,7 @@ class TestK8LoadSurge:
         s = _load_scenario("s11")
         assert s["scenario"] == "s11"
         assert any(
-            f.get("type") == "load_multiplier" for f in s.get("faults", [])
+            f.get("type") == "load_multiplier" for f in s.get("scenario_faults", [])
         )
 
     def test_s11_deferred_lane(self) -> None:

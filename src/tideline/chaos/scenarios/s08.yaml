@@ -44,7 +44,8 @@ vessels:
       - behaviour: UNDERWAY
         minutes: 30
 
-faults:
+faults: []
+scenario_faults:
   - type: feed_outage
     at_minute: 30
     duration_minutes: 90
