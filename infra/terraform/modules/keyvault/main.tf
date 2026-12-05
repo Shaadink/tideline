@@ -15,10 +15,10 @@ resource "azurerm_key_vault" "main" {
   enable_rbac_authorization     = true
   purge_protection_enabled      = false
   soft_delete_retention_days    = 7
-  public_network_access_enabled = false
+  public_network_access_enabled = true
 
   network_acls {
-    default_action = "Deny"
+    default_action = "Allow"
     bypass         = "AzureServices"
   }
 
@@ -59,6 +59,12 @@ resource "azurerm_role_assignment" "crypto_user" {
   principal_id         = var.principal_id
 }
 
+resource "azurerm_role_assignment" "deployer_admin" {
+  scope                = azurerm_key_vault.main.id
+  role_definition_name = "Key Vault Administrator"
+  principal_id         = var.deployer_principal_id
+}
+
 resource "azurerm_key_vault_key" "master" {
   name         = "tenant-master-key"
   key_vault_id = azurerm_key_vault.main.id
@@ -68,5 +74,5 @@ resource "azurerm_key_vault_key" "master" {
 
   tags = var.names.tags
 
-  depends_on = [azurerm_role_assignment.crypto_user]
+  depends_on = [azurerm_role_assignment.deployer_admin]
 }

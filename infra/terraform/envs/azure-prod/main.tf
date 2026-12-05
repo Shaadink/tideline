@@ -54,7 +54,8 @@ module "storage" {
   names               = module.naming
   subnet_id           = module.network.private_endpoint_subnet_id
   private_dns_zone_id = module.network.blob_dns_zone_id
-  principal_id        = module.identity.principal_id
+  principal_id          = module.identity.principal_id
+  deployer_principal_id = var.deployer_principal_id
 }
 
 module "keyvault" {
@@ -66,7 +67,8 @@ module "keyvault" {
   tenant_id           = var.tenant_id
   subnet_id           = module.network.private_endpoint_subnet_id
   private_dns_zone_id = module.network.vault_dns_zone_id
-  principal_id        = module.identity.principal_id
+  principal_id          = module.identity.principal_id
+  deployer_principal_id = var.deployer_principal_id
 }
 
 module "messaging" {

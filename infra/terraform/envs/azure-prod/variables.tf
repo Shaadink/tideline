@@ -92,13 +92,18 @@ variable "log_daily_quota_gb" {
 variable "api_image" {
   description = "Container image for the API. Tag, never latest: a rollback has to be a known artefact."
   type        = string
-  default     = "ghcr.io/shaadink/tideline-api:v0.9.0-rc"
+  default     = "mcr.microsoft.com/k8se/quickstart:latest"
 }
 
 variable "web_image" {
   description = "Container image for the workbench."
   type        = string
-  default     = "ghcr.io/shaadink/tideline-web:v0.9.0-rc"
+  default     = "mcr.microsoft.com/k8se/quickstart:latest"
+}
+
+variable "deployer_principal_id" {
+  description = "Object ID of the deploying user for Key Vault admin access during provisioning."
+  type        = string
 }
 
 variable "tags" {

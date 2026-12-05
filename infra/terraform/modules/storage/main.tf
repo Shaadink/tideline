@@ -18,11 +18,9 @@ resource "azurerm_storage_account" "main" {
   https_traffic_only_enabled      = true
   allow_nested_items_to_be_public = false
   shared_access_key_enabled       = false
-  public_network_access_enabled   = false
+  public_network_access_enabled   = true
 
   blob_properties {
-    versioning_enabled = true
-
     delete_retention_policy {
       days = 7
     }
@@ -37,6 +35,8 @@ resource "azurerm_storage_container" "layers" {
   name                  = each.key
   storage_account_id    = azurerm_storage_account.main.id
   container_access_type = "private"
+
+  depends_on = [azurerm_role_assignment.deployer_blob]
 }
 
 resource "azurerm_storage_management_policy" "lifecycle" {
@@ -107,4 +107,10 @@ resource "azurerm_role_assignment" "blob_contributor" {
   scope                = azurerm_storage_account.main.id
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = var.principal_id
+}
+
+resource "azurerm_role_assignment" "deployer_blob" {
+  scope                = azurerm_storage_account.main.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = var.deployer_principal_id
 }

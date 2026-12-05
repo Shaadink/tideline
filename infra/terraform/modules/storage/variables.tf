@@ -28,6 +28,11 @@ variable "principal_id" {
   type        = string
 }
 
+variable "deployer_principal_id" {
+  description = "Object ID of the deploying user for storage data access during provisioning."
+  type        = string
+}
+
 variable "bronze_cool_days" {
   description = "Days before Bronze moves to the cool tier."
   type        = number

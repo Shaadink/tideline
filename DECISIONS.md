@@ -1220,3 +1220,22 @@ Within the same severity, most recent first. This matches how an investigator re
 **D-181 - Citations on every context chunk.** The generated brief references [source_type:id]
 so the analyst can verify claims. This is a compliance requirement: an AI summary without
 provenance is worth less than the summary itself.
+
+**D-182 - Key Vault and Storage public access during deployment.** The dev box is outside Azure's
+VNet, so private-only access blocks Terraform data-plane operations (key/secret creation, container
+creation). Enabled public access for deployment. Post-deployment lockdown is a Day 8 task.
+
+**D-183 - Removed blob versioning for ADLS Gen2.** `versioning_enabled = true` is incompatible
+with `is_hns_enabled = true` (hierarchical namespace). Soft-delete retention (7 days) still active.
+Bronze is immutable anyway; versioning was defense-in-depth, not load-bearing.
+
+**D-184 - Placeholder container images.** Real images aren't pushed to ghcr.io yet. Used
+`mcr.microsoft.com/k8se/quickstart:latest` so Container Apps can provision. CI/CD will push real
+images and update the revision.
+
+**D-185 - Deployer RBAC roles.** Added Key Vault Administrator and Storage Blob Data Contributor
+for the deploying user's object ID. These are needed for Terraform to create secrets/keys/containers.
+The managed identity has narrower roles (Secrets User, Crypto User, Blob Data Contributor).
+
+**D-186 - Azure AD auth for storage.** Set `storage_use_azuread = true` in the azurerm provider
+because `shared_access_key_enabled = false` on the storage account.

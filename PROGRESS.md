@@ -957,3 +957,49 @@ Built across multiple sessions. Summary of what was added:
 | TODO checkboxes | 65/66 (P3 Databricks half → Days 6-7) |
 
 **Next:** Day 4-5 — Azure deploy (requires owner approval before any `terraform apply`).
+
+---
+
+## Day 4 — Fri 5 Dec 2026: Azure deployment
+
+**Terraform state backend**: storage account `tidelinetfstate2026`, container `tfstate`, key
+`azure-prod.tfstate` in resource group `tideline-tfstate` (northeurope).
+
+**Deployment issues found and fixed:**
+1. `Microsoft.App` resource provider not registered → `az provider register --namespace Microsoft.App`
+2. Key Vault `public_network_access_enabled = false` blocked data-plane ops from dev box → set to
+   `true` during deployment; `network_acls.default_action` changed to `Allow` (was `Deny`).
+3. Storage `versioning_enabled = true` incompatible with `is_hns_enabled = true` (ADLS Gen2) →
+   removed blob versioning (soft-delete retention kept).
+4. Storage `shared_access_key_enabled = false` blocked Terraform container creation → added
+   `storage_use_azuread = true` to provider config.
+5. Deployer user lacked Key Vault RBAC → added `deployer_admin` role assignment (Key Vault
+   Administrator) and `deployer_blob` role assignment (Storage Blob Data Contributor).
+6. Container App images `ghcr.io/shaadink/tideline-*:v0.9.0-rc` don't exist yet → placeholder
+   `mcr.microsoft.com/k8se/quickstart:latest` until CI/CD pushes real images.
+
+**39 resources created:**
+- Resource group `tdl-prod-rg` (northeurope)
+- VNet with 3 subnets (apps, data, private endpoints) + NSG
+- 3 private DNS zones (blob, vault, postgres)
+- Storage account `tdlprodnortheurope` (ADLS Gen2, LRS, HNS) + 5 containers + lifecycle policies
+- Key Vault `tdlprodnortheuropekv` (standard, RBAC) + master key + postgres password secret
+- PostgreSQL Flexible Server `tdl-prod-pg` (B1ms, v16, RLS on) + tideline database
+- Container App Environment `tdl-prod-cae` + API app + Web app (both scale to zero)
+- Log Analytics workspace (30-day retention, 0.2 GB/day cap)
+- Budget ($180) + action group + kill switch notification at $170
+- Managed identity `tdl-prod-id` with RBAC on Key Vault and Storage
+
+**Endpoints:**
+- API: `https://tdl-prod-api.salmonbay-7557fbc2.northeurope.azurecontainerapps.io`
+- Web: `https://tdl-prod-web.salmonbay-7557fbc2.northeurope.azurecontainerapps.io`
+- Key Vault: `https://tdlprodnortheuropekv.vault.azure.net/`
+
+| gate | state |
+|---|---|
+| `terraform plan` | 39 to add, 0 change, 0 destroy |
+| `terraform apply` | complete, all resources created |
+| Budget | $180 cap active, $170 kill switch active |
+| Container Apps | running (placeholder images, scale to zero) |
+
+**Next:** GitHub OIDC federation for CI/CD, then push real container images.

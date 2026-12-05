@@ -2,6 +2,8 @@ provider "azurerm" {
   subscription_id = var.subscription_id
   tenant_id       = var.tenant_id
 
+  storage_use_azuread = true
+
   features {
     key_vault {
       # Purge protection stays off and soft-deleted vaults are purged on destroy, because the

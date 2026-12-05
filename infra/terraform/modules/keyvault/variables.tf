@@ -32,3 +32,8 @@ variable "principal_id" {
   description = "Managed identity principal granted secret and key access."
   type        = string
 }
+
+variable "deployer_principal_id" {
+  description = "Object ID of the deploying user, granted Key Vault Administrator for provisioning."
+  type        = string
+}
