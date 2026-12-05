@@ -1,0 +1,84 @@
+title: "Sanctions Advisory Mapping (feature C3)"
+version: "1.0.0"
+date: "2026-12-05"
+description: >
+  Maps each TIDELINE detector to published deceptive shipping practice typologies
+  from OFAC, UK OFSI, and industry advisories.
+
+mappings:
+  - detector: "dark_gap"
+    description: "Vessel disables AIS transponder for extended periods"
+    advisories:
+      - source: "OFAC"
+        reference: "Sanctions Advisory for the Maritime Industry, May 2020"
+        typology: "Disabling or manipulating AIS transponders"
+      - source: "UK OFSI"
+        reference: "Maritime Guidance, June 2022"
+        typology: "AIS manipulation"
+      - source: "IMO"
+        reference: "MSC.1/Circ.1604"
+        typology: "Failure to continuously transmit AIS"
+
+  - detector: "spoof"
+    description: "Vessel transmits false position or speed data"
+    advisories:
+      - source: "OFAC"
+        reference: "Sanctions Advisory for the Maritime Industry, May 2020"
+        typology: "AIS manipulation including location spoofing"
+      - source: "UK OFSI"
+        reference: "Maritime Guidance, June 2022"
+        typology: "Falsifying vessel position"
+
+  - detector: "identity_change"
+    description: "Vessel changes name, flag, or MMSI"
+    advisories:
+      - source: "OFAC"
+        reference: "Sanctions Advisory for the Maritime Industry, May 2020"
+        typology: "Falsifying cargo and vessel documents / changing vessel identity"
+      - source: "UN Panel of Experts"
+        reference: "Various country reports"
+        typology: "Flag-hopping and identity changes"
+
+  - detector: "sts_h3"
+    description: "Ship-to-ship transfer detected via proximity and speed"
+    advisories:
+      - source: "OFAC"
+        reference: "Sanctions Advisory for the Maritime Industry, May 2020"
+        typology: "Ship-to-ship transfers"
+      - source: "UK OFSI"
+        reference: "Maritime Guidance, June 2022"
+        typology: "Ship-to-ship cargo transfers"
+      - source: "EU"
+        reference: "Best Practices for Oil Price Cap, Dec 2022"
+        typology: "STS operations in known evasion areas"
+
+  - detector: "draught"
+    description: "Significant draught change offshore indicating cargo transfer"
+    advisories:
+      - source: "OFAC"
+        reference: "Sanctions Advisory for the Maritime Industry, May 2020"
+        typology: "Indicators of potential cargo transfer"
+
+  - detector: "loiter"
+    description: "Vessel loitering in an area without port call"
+    advisories:
+      - source: "OFAC"
+        reference: "Sanctions Advisory for the Maritime Industry, May 2020"
+        typology: "Irregular patterns of operation"
+
+  - detector: "clone"
+    description: "Two vessels transmitting the same MMSI simultaneously"
+    advisories:
+      - source: "OFAC"
+        reference: "Sanctions Advisory for the Maritime Industry, May 2020"
+        typology: "AIS manipulation"
+      - source: "UK OFSI"
+        reference: "Maritime Guidance, June 2022"
+        typology: "Identity cloning"
+
+  - detector: "sar_match"
+    description: "SAR detection with no matching AIS vessel (dark vessel)"
+    advisories:
+      - source: "OFAC"
+        reference: "Sanctions Advisory for the Maritime Industry, May 2020"
+        typology: "Operating with AIS disabled"

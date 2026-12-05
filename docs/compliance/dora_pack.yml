@@ -1,0 +1,44 @@
+title: "TIDELINE EU DORA / NIS2 Contract Pack"
+version: "1.0.0"
+date: "2026-12-05"
+
+exit_plan:
+  data_formats: ["parquet", "CSV", "Delta Sharing"]
+  data_portability: true
+  transition_period_days: 90
+  crypto_shred_on_exit: true
+  documentation: "docs/compliance/exit_plan.md"
+
+incident_process:
+  detection: "OTel + Loki alerts on cross-tenant denials, auth failures, WAF blocks"
+  classification:
+    - severity: "P1"
+      description: "Data breach, cross-tenant access, key compromise"
+      response_sla_hours: 1
+      notification_sla_hours: 72
+    - severity: "P2"
+      description: "Service degradation, API unavailability"
+      response_sla_hours: 4
+    - severity: "P3"
+      description: "Minor issues, non-critical alerts"
+      response_sla_hours: 24
+  escalation_chain: ["on-call engineer", "platform lead", "CISO"]
+
+resilience_testing:
+  chaos_scenarios:
+    source: "tests/chaos/"
+    frequency: "nightly"
+    proof_generation: true
+  three_pillar_proof:
+    - "0 unaccounted events"
+    - "0 duplicate business effects"
+    - "Oracle parity (DuckDB independent verification)"
+  game_days:
+    frequency: "quarterly"
+    runbooks: "ops/runbooks/"
+
+ict_risk_management:
+  asset_inventory: "auto-generated from Syft SBOM"
+  vulnerability_scanning: "Trivy (CI) + Dependabot (continuous)"
+  change_management: "PR-based with mandatory review"
+  access_control: "RBAC via Keycloak + OPA"

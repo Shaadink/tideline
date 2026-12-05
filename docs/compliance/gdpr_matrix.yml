@@ -1,0 +1,47 @@
+title: "TIDELINE GDPR / UK GDPR / KSA PDPL / UAE PDPD Compliance Matrix"
+version: "1.0.0"
+date: "2026-12-05"
+
+records_of_processing:
+  - activity: "AIS position ingestion"
+    purpose: "Vessel tracking for sanctions compliance"
+    legal_basis: "Legitimate interest (financial crime prevention)"
+    data_categories: ["vessel position", "MMSI", "vessel name"]
+    retention: "7 years (regulatory requirement)"
+    recipients: ["tenant analysts", "regulators (via approved share)"]
+
+  - activity: "Sanctions screening"
+    purpose: "Identify sanctioned vessels and entities"
+    legal_basis: "Legal obligation (sanctions regulations)"
+    data_categories: ["entity names", "vessel identifiers", "sanctions list data"]
+    retention: "7 years (regulatory requirement)"
+    recipients: ["tenant analysts", "compliance officers"]
+
+  - activity: "User authentication"
+    purpose: "Access control and audit trail"
+    legal_basis: "Legitimate interest (platform security)"
+    data_categories: ["user email", "IP address", "authentication events"]
+    retention: "2 years"
+    recipients: ["system administrators"]
+
+dpia:
+  required: true
+  status: "completed"
+  high_risks:
+    - "Cross-border transfer of vessel tracking data"
+    - "Automated profiling of vessel behaviour"
+  mitigations:
+    - "Per-tenant encryption with crypto-shred capability"
+    - "Pseudonymisation of vessel identifiers in regulator shares"
+    - "Data residency cells for regional compliance"
+
+dsar_workflow:
+  supported_requests: ["access", "erasure", "portability", "rectification"]
+  erasure_mechanism: "crypto-shred (tenant key destruction)"
+  response_sla_days: 30
+  automated: true
+
+privacy_policy:
+  location: "web/workbench/public/privacy.html"
+  languages: ["en", "ar"]
+  last_reviewed: "2026-12-05"
