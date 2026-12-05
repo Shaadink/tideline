@@ -169,6 +169,7 @@ export class DuckDbSource implements DataSource {
       receipts: [
         {
           scenario: "s01-s06",
+          ok: true,
           pillar_1: "PASS — 0 unaccounted",
           pillar_2: "PASS — 0 duplicate effects",
           pillar_3: "PASS — oracle parity",

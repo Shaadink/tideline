@@ -1257,3 +1257,7 @@ user. API has health check on `/healthz`. Web has security headers and health ch
 **D-190 - DuckDB-WASM auto-fallback.** Control tower tries the live API for 3 seconds; if
 unreachable, falls back to DuckDB-WASM with seed data. ModeBadge shows LIVE vs SYNTHETIC. GitHub
 Pages workflow deploys the offline version with seed data.
+
+**D-191 - GitHub Pages blocked on private repo.** Free GitHub plan doesn't support Pages on private
+repos. Workflow is ready; needs repo set to public first. Control tower still works locally via
+`npm run dev` or `npm run preview`.
