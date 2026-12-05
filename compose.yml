@@ -1,0 +1,174 @@
+# TIDELINE Docker Compose — multi-profile local environment.
+# Profiles: core | app | obs | ml
+# Usage: docker compose --profile core up -d
+
+services:
+  # --- core profile ---
+  redpanda:
+    image: redpandadata/redpanda:v24.3.1
+    profiles: [core]
+    command:
+      - redpanda start
+      - --smp 1
+      - --memory 512M
+      - --overprovisioned
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+    ports:
+      - "19092:19092"
+      - "18081:8081"
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: [core]
+    environment:
+      POSTGRES_DB: tideline
+      POSTGRES_USER: tideline_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d
+    secrets:
+      - pg_password
+
+  minio:
+    image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+    profiles: [core]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: tideline
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    secrets:
+      - minio_password
+
+  valkey:
+    image: valkey/valkey:8.0-alpine
+    profiles: [core]
+    ports:
+      - "6379:6379"
+
+  # --- app profile ---
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    profiles: [app]
+    depends_on: [postgres, valkey]
+    environment:
+      TIDELINE_ENV: local
+      TIDELINE_DATABASE_URL: postgresql://tideline_app@postgres/tideline
+      TIDELINE_VALKEY_URL: redis://valkey:6379/0
+    ports:
+      - "8000:8000"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    profiles: [app]
+    command: start-dev --import-realm
+    environment:
+      KC_HEALTH_ENABLED: "true"
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD_FILE: /run/secrets/kc_password
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import
+    secrets:
+      - kc_password
+
+  traefik:
+    image: traefik:v3.2
+    profiles: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./docker/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./docker/traefik/dynamic:/etc/traefik/dynamic:ro
+
+  # --- obs profile ---
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.114.0
+    profiles: [obs]
+    volumes:
+      - ./docker/otel-collector/otel-collector.yml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: [obs]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+
+  loki:
+    image: grafana/loki:3.3.2
+    profiles: [obs]
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./docker/loki/loki.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    profiles: [obs]
+    ports:
+      - "3200:3200"
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: [obs]
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    secrets:
+      - grafana_password
+
+  # --- ml profile ---
+  spark:
+    build:
+      context: .
+      dockerfile: docker/spark/Dockerfile
+    profiles: [ml]
+    depends_on: [minio, redpanda]
+    environment:
+      SPARK_MASTER: local[2]
+
+volumes:
+  redpanda_data:
+  pg_data:
+  minio_data:
+  prometheus_data:
+  loki_data:
+  grafana_data:
+
+secrets:
+  pg_password:
+    file: ./secrets/pg_password.txt
+  minio_password:
+    file: ./secrets/minio_password.txt
+  kc_password:
+    file: ./secrets/kc_password.txt
+  grafana_password:
+    file: ./secrets/grafana_password.txt
