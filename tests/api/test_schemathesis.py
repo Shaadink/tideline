@@ -102,8 +102,18 @@ def test_the_document_describes_every_endpoint() -> None:
         "/v1/evidence/packs",
         "/v1/evidence/verify",
         "/v1/cases",
+        "/v1/control-tower/fleet",
+        "/v1/control-tower/chaos/scenarios",
+        "/v1/control-tower/tenants",
+        "/v1/control-tower/time-machine",
+        "/v1/control-tower/finops/guard",
+        "/v1/control-tower/proof/receipts",
     ):
         assert expected in paths, expected
+
+
+#: Paths that run expensive background work and are excluded from fuzz testing.
+_SKIP_PATHS = frozenset({"/v1/control-tower/chaos/run"})
 
 
 @schema.parametrize()
@@ -119,6 +129,8 @@ def test_no_generated_request_produces_a_server_error(case: schemathesis.Case) -
     asserted is that the refusal is one the document describes: a 4xx with a body a client can
     branch on, rather than an unhandled exception.
     """
+    if case.path in _SKIP_PATHS and case.method and case.method.upper() == "POST":
+        pytest.skip(f"skipping expensive {case.path}")
     response = case.call(headers={"Authorization": f"Bearer {TOKEN}"})
     assert response.status_code < 500, (
         f"{case.method} {case.path} returned {response.status_code}: {response.text[:400]}"

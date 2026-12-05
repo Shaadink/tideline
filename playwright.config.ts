@@ -20,17 +20,35 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["list"]] : [["list"]],
   use: {
-    baseURL: "http://localhost:4173",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     locale: "en-GB",
     timezoneId: "UTC",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "npm --prefix web/workbench run build && npm --prefix web/workbench run preview",
-    url: "http://localhost:4173",
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  projects: [
+    {
+      name: "workbench",
+      testMatch: "workbench.spec.ts",
+      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4173" },
+    },
+    {
+      name: "control-tower",
+      testMatch: "control_tower.spec.ts",
+      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4174" },
+    },
+  ],
+  webServer: [
+    {
+      command: "npm --prefix web/workbench run build && npm --prefix web/workbench run preview",
+      url: "http://localhost:4173",
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    {
+      command: "npm --prefix web/control-tower run build && npm --prefix web/control-tower run preview",
+      url: "http://localhost:4174",
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+  ],
 });

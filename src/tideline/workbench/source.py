@@ -48,6 +48,22 @@ class VesselMaterial:
     score: RiskScore | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class FleetEntry:
+    """One hull in the fleet summary: enough for a map marker and an alert count."""
+
+    vessel_key: str
+    lat: float | None = None
+    lon: float | None = None
+    name: str = ""
+    mmsi: int | None = None
+    imo: int | None = None
+    flag: str = ""
+    open_findings: int = 0
+    max_severity: str = ""
+    score: float | None = None
+
+
 class Vessel360Source(Protocol):
     """Fetches the material for one hull at one moment."""
 
@@ -112,6 +128,31 @@ class MemorySource:
                 | set(self._identities)
             )
         )
+
+    def fleet_summary(self, *, as_of_ms: int, known_at_ms: int) -> tuple[FleetEntry, ...]:
+        """Return one entry per hull for the control tower map."""
+        entries: list[FleetEntry] = []
+        for key in self.vessels():
+            facts = self._facts.get(key, {})
+            findings = [
+                f for f in self._findings.get(key, ()) if f.window_start_ms <= as_of_ms
+            ]
+            max_sev = max((f.severity for f in findings), default=None)
+            entries.append(
+                FleetEntry(
+                    vessel_key=key,
+                    lat=facts.get("lat"),
+                    lon=facts.get("lon"),
+                    name=str(facts.get("name", "")),
+                    mmsi=facts.get("mmsi"),
+                    imo=facts.get("imo"),
+                    flag=str(facts.get("flag", "")),
+                    open_findings=len(findings),
+                    max_severity="" if max_sev is None else max_sev.name,
+                    score=None,  # computed only on the per-hull screen
+                )
+            )
+        return tuple(entries)
 
     def material(self, vessel_key: str, *, as_of_ms: int, known_at_ms: int) -> VesselMaterial:
         """Return the material for one hull, filtered to the two moments asked about."""

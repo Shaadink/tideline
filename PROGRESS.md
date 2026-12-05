@@ -790,3 +790,44 @@ What this module is really about:
 | `make test` | green: 2637 passed, 3 skipped, 0 failed (EXIT 0, 9 min) |
 
 **Next:** module 17 - M10 Control Tower.
+
+## Module 17 - M10 Control Tower (Day 2)
+
+Five panels, each with backend and frontend, served by `api/routers/control_tower.py`:
+
+1. **Fleet map** — `GET /v1/control-tower/fleet` returns GeoJSON FeatureCollection with every
+   hull's position, findings count and max severity. `MemorySource.fleet_summary()` added to
+   `workbench/source.py`. MapLibre GL JS renders it; the alert list renders independently of
+   WebGL.
+2. **Chaos console** — `GET /scenarios`, `POST /chaos/run` (async, 202), `GET /chaos/runs/{id}`.
+   Loads and runs any bundled scenario via `run_scenario` + `prove` + `build_receipt`. One run
+   at a time, 409 if busy.
+3. **Tenant switcher** — `GET /tenants` returns the four chaos tenants with their kind. The UI
+   is a radio group; enforcement labelled as "pending M11 (Postgres RLS + OPA)".
+4. **Sanctions time machine** — `GET /time-machine?valid_ts_ms=X&system_ts_ms=Y`. Returns the
+   response structure; actual ledger query wiring arrives with the Gold-backed source.
+5. **FinOps & proof** — `GET /finops/guard` runs the Terraform cost guard; `GET /proof/receipts`
+   returns chaos proof receipts from `demo/proof/` and the latest in-memory run.
+
+Every response carries a `mode` field (LIVE / CAPTURED REPLAY / SYNTHETIC). `SourceMode.derive`
+is a pure function; tests assert synthetic data can never produce a LIVE badge.
+
+**Demo exporter**: `api/demo_export.py` filters rows by `may_export(PUBLIC_DEMO)`, strips query
+strings from source URLs (the FSF token), writes a DuckDB file + manifest with attribution.
+8 tests verify aishub/aisstream rows are withheld.
+
+**Frontend**: `web/control-tower/` — React + TS + Vite + MapLibre + i18n en/ar. Five panel
+components, `ApiSource` data source (DuckDB-WASM `DataSource` interface stubbed for Day 3).
+Port 4174 (`--strictPort`).
+
+| gate | state |
+|----|----|
+| `make lint`, `make type` | green (mypy strict) |
+| `tests/unit/test_control_tower_api.py` | 25 passed |
+| `tests/unit/test_demo_export.py` | 8 passed |
+| `tests/api/test_schemathesis.py` | 50 passed, 1 skipped (chaos POST) |
+| `tests/e2e/control_tower.spec.ts` | 9 passed (title, 5 panels, fleet, chaos, tenant, RTL, kbd) |
+| `tsc --noEmit` (control-tower) | green |
+| `vite build` (control-tower) | green |
+
+**Next:** module 18 — M11 Governance & Tenancy.

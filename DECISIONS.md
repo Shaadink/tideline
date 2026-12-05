@@ -1158,3 +1158,29 @@ tree. The old code wrote into `./data/keys/` which was only protected by `.gitig
 Adding another `-q` on the command line gives `-qq`, which hides the pass/fail summary. Piping to
 `tail` or `grep` hides the exit code. Use `set -o pipefail` and
 `-o addopts="--strict-markers --strict-config"` (replacing, not appending) to get a real result.
+
+**D-166 - MapLibre layers instead of deck.gl for the control tower map.** The control tower uses
+MapLibre GL JS with its own GeoJSON layers rather than deck.gl. deck.gl adds ~300 kB, and the
+fleet map uses standard point and circle layers that MapLibre handles natively. MapLibre also
+renders the alert list independently of map startup, so the a11y tests work without WebGL.
+
+**D-167 - chaos runs are async: POST starts, GET polls.** A chaos scenario takes 10-15 seconds.
+The chaos console endpoint returns 202 with a run id, and the caller polls GET /chaos/runs/{id}
+for the proof receipt. Only one run at a time; a second returns 409. The schemathesis fuzz suite
+skips the chaos POST to avoid spawning threads.
+
+**D-168 - sanctions time machine returns the structure but no ledger data yet.** The LedgerQueries
+class is not wired into the API context. The endpoint returns the correct response shape with
+designations=[] and a note. Wiring arrives when the Gold-backed source is built (M11 or cloud).
+
+**D-169 - control tower preview uses port 4174.** The workbench preview uses 4173. A stale vite
+preview process from an earlier workbench build may hold that port. The control tower gets its
+own port (4174, --strictPort) so both can run.
+
+**D-170 - public demo export strips query strings from source URLs.** The FSF download URL
+carries a token. The demo exporter strips everything after `?` from source_url and url fields
+before writing the DuckDB file. The manifest and dist/ are checked.
+
+**D-171 - DuckDB-WASM deferred to Day 3 hardening.** The control tower builds and tests with the
+API source. The DuckDB-WASM `DuckDbSource` implementation is stubbed in types.ts; the actual
+WASM loading and the demo-mode switch arrive with the public demo build.

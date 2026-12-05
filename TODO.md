@@ -79,7 +79,11 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       (PDF + JSON + SHA-256 manifest + signature) for vessel, voyage or case; regulator export.
       Tests: `tests/unit/test_evidence_pack.py` (67), `tests/unit/test_evidence_sign.py` (27),
       `tests/api/test_evidence_api.py` (35)
-- [ ] **M10** Control Tower [P0] Day 2 — five panels: dark-fleet map, Break-My-Pipeline chaos
+- [x] **M10** Control Tower [P0] Day 2 — five panels: dark-fleet map, Break-My-Pipeline chaos
+      console, tenant switcher, sanctions time machine, FinOps & proof inspector; live mode +
+      DuckDB-WASM public demo with honesty badge.
+      Tests: `tests/unit/test_control_tower_api.py` (25), `tests/unit/test_demo_export.py` (8),
+      `tests/e2e/control_tower.spec.ts` (9)
       console, tenant switcher, sanctions time machine, FinOps & proof inspector; live mode +
       DuckDB-WASM public demo with honesty badge.
       Tests: `tests/e2e/control_tower.spec.ts`, `tests/unit/test_control_tower_api.py`

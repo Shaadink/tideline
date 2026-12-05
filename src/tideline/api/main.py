@@ -32,6 +32,7 @@ from tideline.api.auth import ActorResolver, AuthError, static_resolver_from_env
 from tideline.api.deps import WorkbenchContext, build_context
 from tideline.api.ratelimit import RateLimited, TokenBucketLimiter
 from tideline.api.routers import cases as cases_router
+from tideline.api.routers import control_tower as control_tower_router
 from tideline.api.routers import evidence as evidence_router
 from tideline.api.routers import portfolios as portfolios_router
 from tideline.api.routers import screen as screen_router
@@ -84,6 +85,7 @@ STATUS_FOR: Final[dict[type[Exception], int]] = {
     ManifestError: status.HTTP_400_BAD_REQUEST,
     SigningError: status.HTTP_400_BAD_REQUEST,
     ReportError: status.HTTP_400_BAD_REQUEST,
+    control_tower_router.ChaosError: status.HTTP_409_CONFLICT,
     ConfigError: status.HTTP_500_INTERNAL_SERVER_ERROR,
 }
 
@@ -174,6 +176,7 @@ def create_app(
     app.include_router(portfolios_router.router)
     app.include_router(webhooks_router.router)
     app.include_router(evidence_router.router)
+    app.include_router(control_tower_router.router)
 
     @app.middleware("http")
     async def attach_request_id(
