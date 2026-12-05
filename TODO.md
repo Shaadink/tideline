@@ -251,7 +251,7 @@ Honesty rule: an item stays unticked until its tests are green. Overflow is reco
       Tests: `tests/unit/test_platform.py::TestEnvironmentsP1`
 - [x] **P2** Canary & progressive rollout [P2] Day 2 — ACA revision traffic split; Argo Rollouts on
       k3d. Tests: `tests/unit/test_platform.py::TestCanaryP2`
-- [ ] **P3** IaC [P0] Day 1–2 — Terraform (azurerm + databricks) and Databricks Asset Bundles.
+- [x] **P3** IaC [P0] Day 1–2 — Terraform (azurerm + databricks) and Databricks Asset Bundles.
       Terraform **done** in module 10: two environments, ten modules, a cost guard that
       refuses every forbidden service and premium SKU, and a cost ledger it is checked
       against (`tests/unit/test_terraform_validate.py`: 49 tests, plus 3 that skip where
